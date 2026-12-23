@@ -106,8 +106,9 @@ test('auto-update', async () => {
   const c = on(copy); assert.match(await c.help({ topic: 'auto-update', set: 'on' }), /is on[^]*releases\/tag\/v9\.10\.0/); c.stop();
   // A day later the next start installs it by itself.
   writeFileSync(join(env.GITLY_HOME, 'update.json'), JSON.stringify({ auto: true, checked: 1 })); g = on(clone); await g.ask('initialize', {});
-  for (let i = 0; i < 100 && version(clone) !== '9.10.0'; i++) await new Promise(r => setTimeout(r, 100));
-  assert.equal(version(clone), '9.10.0'); assert.equal(sh(clone, 'rev-parse', 'HEAD'), sh(rel, 'rev-parse', 'v9.10.0')); assert.match(await g.help({ topic: 'auto-update' }), /Restart Claude/);
+  const done = sh(rel, 'rev-parse', 'v9.10.0'); for (let i = 0; i < 200 && sh(clone, 'rev-parse', 'HEAD') !== done; i++) await new Promise(r => setTimeout(r, 100));
+  assert.equal(version(clone), '9.10.0'); assert.equal(sh(clone, 'rev-parse', 'HEAD'), done); assert.match(await g.help({ topic: 'auto-update' }), /Restart Claude/);
+  writeFileSync(join(clone, 'package.json'), ''); assert.match(await g.help({ topic: 'auto-update' }), /is on/);
   assert.match(await g.help({ topic: 'auto-update', set: 'off' }), /is off/); g.stop();
 });
 test('things that cannot be undone need a yes', async () => {
