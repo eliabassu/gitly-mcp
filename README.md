@@ -6,7 +6,7 @@
 
 *The screenshots show a made-up example project called trail-planner.*
 
-- [Install the skill](#install-the-skill)
+- **[Install it](#install-it)**
 - [Use it](#use-it)
 - [The full git client](#the-full-git-client)
 - [Install the git client](#install-the-git-client)
@@ -21,40 +21,89 @@
 - [Problems](#problems)
 - [For developers](#for-developers)
 
-## Install the skill
+## Install it
 
-**Claude chat and Cowork**
+You need a Claude account and a computer. You don't need to know how to code. It takes about two minutes.
 
-1. Download [gitly-skill.zip](https://github.com/eliabassu/gitly-mcp/releases/latest/download/gitly-skill.zip). Don't unpack it.
-2. In Claude, open Customize, Skills, press +, then Create skill, Upload a skill, and pick the file.
+### Step 1: Download Gitly
 
-That's all. A skill you upload belongs to your Claude account, so Cowork gets it too, and so does Claude Code if you are signed in with the same account. Uploading skills needs "Code execution and file creation" to be on, under Settings, Capabilities.
+Click here: **[Download gitly-skill.zip](https://github.com/eliabassu/gitly-mcp/releases/latest/download/gitly-skill.zip)**
 
-**Claude Code only**
+The file lands in your Downloads folder. **Leave it as it is. Don't open or unpack it.**
+
+### Step 2: Give it to Claude
+
+1. Open **[claude.ai](https://claude.ai)** in your browser and sign in.
+2. Look at the menu on the left. Do you see **Plugins** or **Customize**?
+
+| You see "Plugins" | You see "Customize" |
+| --- | --- |
+| 1. Click **Plugins** | 1. Click **Customize**, then **Skills** |
+| 2. Click **Add** | 2. Click **+**, then **Create skill** |
+| 3. Click **Upload plugin** | 3. Click **Upload a skill** |
+| 4. Pick `gitly-skill.zip` from your Downloads folder | 4. Pick `gitly-skill.zip` from your Downloads folder |
+
+You should now see **gitly** in the list. If there is a switch next to it, make sure it is on.
+
+### Step 3: Try it
+
+Start a **new chat**, paste this and send it:
+
+```
+Show me https://github.com/expressjs/express with Gitly
+```
+
+Wait a moment. Claude makes a page with a yellow 3D city. **If you see the city, you're done.**
+
+### It doesn't work?
+
+| What happens | What to do |
+| --- | --- |
+| The download link shows an error page | There is no release yet. Try again later |
+| You have a folder instead of a ZIP file | Your browser unpacked it. Safari on a Mac does that. Right-click the `gitly` folder, choose Compress, and upload the new ZIP |
+| You can't find the upload button | Use a computer, not the phone app. If your account belongs to a company or school, an admin may have turned uploads off |
+| Claude says it can't run code | Open Settings, then Capabilities, and turn on **Code execution and file creation**. It can also be called **Create and edit files** |
+| Claude says it can't download the repo | In the same place, turn on **Allow network egress**. Or use a ZIP, see [Use it](#use-it) |
+| Claude answers, but there is no city | Start a new chat and write "Use the Gitly skill" in your message |
+
+### Only for Claude Code
+
+If you use Claude Code and don't want the steps above, type this into Claude Code:
 
 ```
 /plugin install gitly --marketplace eliabassu/gitly-mcp
 ```
 
+If it says it doesn't know `--marketplace`, update Claude Code first. You also need [Git](https://git-scm.com) and [Node.js](https://nodejs.org) 18 or newer on your computer.
+
 ## Use it
 
-Say what you want to see:
+A *repo* is a project folder with its history, often on GitHub. Tell Claude which one you want to see:
 
-- "Show me https://github.com/expressjs/express with Gitly"
-- "Make a Gitly city of this project"
-- Or upload a repo as a ZIP and say "Gitly this"
+| You have | Do this |
+| --- | --- |
+| A link | "Show me https://github.com/owner/repo with Gitly" |
+| A ZIP of a project | Add the ZIP to the chat and write "Show this with Gitly" |
+| A project open in Claude Code | "Make a Gitly city of this project" |
 
-You get an artifact with the city, the history, all branches and all files. Click a building to see which commits changed it, or press Play to watch the repo grow.
+**In the city**
 
-- **It is a snapshot.** Ask Claude to update it when the repo has changed.
-- **What is in it:** file names and sizes, commit messages, author names and dates. No file contents and no email addresses. The artifact is private until you share it.
-- **Private repos** work in Claude Code on your computer, where Git is already signed in. In chat, upload the repo as a ZIP.
-- **A ZIP from GitHub has no history,** so the page then shows only the files.
-- **In chat, links to github.com work by default.** For other hosts, allow them in Claude's settings for code execution, or upload a ZIP.
+- Drag to turn it, scroll to zoom.
+- Click a building to see which commits changed that file.
+- Press **Play** to watch the project grow.
+- Open **Settings** to change the colours.
+
+**Good to know**
+
+- **It is a snapshot.** If the repo changes, ask Claude to update the city.
+- **Private until you share it.** The page holds file names and sizes, commit messages, author names and dates. It holds no file contents and no email addresses.
+- **Private repos:** use Claude Code on your computer, where Git is already signed in, or add a ZIP to the chat.
+- **A ZIP downloaded from GitHub has no history,** so the city then shows only the files.
+- **Links that are not from GitHub** may be blocked in chat. Use a ZIP instead.
 
 ## The full git client
 
-Everything below is optional. If you also want to commit, branch, push and see live changes, install the Gitly server. It runs on your own computer and works in the Claude desktop app, in Claude Code and in your browser.
+**You can stop reading here.** Everything below is optional and for people who work with Git. If you also want to commit, branch, push and see live changes, install the Gitly server. It runs on your own computer and works in the Claude desktop app, in Claude Code and in your browser.
 
 ### What you need
 
@@ -70,7 +119,7 @@ Pick one.
 
 ### Claude desktop app
 
-1. Get `gitly.mcpb` from the [releases page](https://github.com/eliabassu/gitly-mcp/releases). If there is no release yet, [build it yourself](#build-the-extension).
+1. Get `gitly.mcpb` from the [releases page](https://github.com/eliabassu/gitly-mcp/releases). If it isn't there, [build it yourself](#build-the-extension).
 2. In Claude, open Settings, Extensions and install the file.
 3. Restart Claude.
 
