@@ -212,7 +212,7 @@ void main(){ vec3 n=normalize(vN),c=vC; float d=dot(n,normalize(vec3(.55,.75,.36
     /* scenery around the districts */
     const any = l => l[Math.floor(rnd() * l.length)], deco = [], put = (k, items) => { if (!items.length) return; const m = inst(shapes[k](), items.length); m.items = items; items.forEach((o, i) => { m.tint(i, o.c); m.inf(i, 0, 0, 0, 0); }); deco.push(m); };
     if (shapes.a) {
-      const A = [], B = [], GREEN = ST === 'office' ? ['#5fa777', '#4c9468'] : ['#2f8f5b', '#3fae62', '#1f7a63', '#58b84f'];
+      const A = [], B = [], GREEN = [[0, '#000'], [.2, '#000'], [.14, '#fff'], [.28, '#000']].map(([k, x]) => new THREE.Color(S.plants || '#3fae62').lerp(new THREE.Color(x), k));
       for (const n of plats) {
         const around = (l, k, off, f) => { const a0 = rnd() * 6; for (let i = 0; i < k; i++) { const a = a0 + (i + rnd() * .5) / k * Math.PI * 2, d = n.r + off + rnd() * .6; l.push({ n, x: Math.cos(a) * d, z: Math.sin(a) * d, ...f() }); } };
         if (ST === 'trees') { around(A, Math.min(5, 2 + Math.floor(n.r / 6)), 4, () => { const h = 17 + rnd() * 7; return { y: -12, w: h * .46, h, c: any(GREEN) }; }); around(B, Math.min(22, Math.round(n.r * 1.5) + 3), .6, () => { const h = 3.6 + rnd() * 2.4; return { y: -h - .9, w: h * 1.35, h, c: any(GREEN) }; }); }
@@ -294,16 +294,29 @@ void main(){ vec3 n=normalize(vN),c=vC; float d=dot(n,normalize(vec3(.55,.75,.36
   /* ---- signals and time ---- */
   let pulses = [], T = 0, playing = false, nextAt = 0, idle = 3, saying = null, hush = 0, hs = null, hk = null;
   const has = (f, i) => f.c.includes(i);
+  /** quick: true for a short signal, or the seconds one step of the replay takes. */
   function fire(i, quick) {
-    const c = C.D.commits[i]; if (!c || !C.taken.has(c.h)) return; const dur = quick ? .55 : .85, hit = now + dur, done = new Set(); c.jump = now;
+    const c = C.D.commits[i]; if (!c || !C.taken.has(c.h)) return; const film = typeof quick === 'number' ? quick : 0, dur = film ? Math.min(1.3, film * .5) : quick ? .55 : .85, hit = now + dur, done = new Set(); c.jump = now;
     pulses.push({ path: C.route(i), t0: now, dur, size: 4.2 });
-    for (const f of C.D.files) { if (!has(f, i)) continue; const chain = []; for (let n = f.dir; n.parent; n = n.parent) chain.unshift(n); let t = hit; for (const n of chain) { const d = quick ? .16 : .26; if (!done.has(n)) { done.add(n); if (pulses.length < C.PMAX - 1) pulses.push({ path: n.wire, t0: t, dur: d, size: 2.6 }); } t += d; } f.jump = t + Math.random() * .15; f.lit = 1; }
+    for (const f of C.D.files) { if (!has(f, i)) continue; const chain = []; for (let n = f.dir; n.parent; n = n.parent) chain.unshift(n); let t = hit; for (const n of chain) { const d = film ? Math.min(.4, film * .16) : quick ? .16 : .26; if (!done.has(n)) { done.add(n); if (pulses.length < C.PMAX - 1) pulses.push({ path: n.wire, t0: t, dur: d, size: 2.6 }); } t += d; } f.jump = t + Math.random() * (film * .45 || .15); f.lit = 1; }
   }
   const speak = (i, secs) => { saying = i; hush = secs ? now + secs : 0; say.hidden = i === null; if (i !== null) { const c = C.D.commits[i]; say.children[0].textContent = c.s; say.children[1].textContent = `${plural(c.n, 'file')}, ${day(c.d)}`; } };
-  const setT = (v, keep) => { T = v; if (!keep) for (const f of C.D.files) f.wait = 0; onTime({ t: T, n: C.N, date: C.D.commits[T - 1]?.d, playing }); };
-  const stop = () => { if (playing) { playing = false; speak(null); setT(T, true); } };
-  const playFire = i => { fire(i, true); speak(i); for (const f of C.D.files) if (f.birth === i) f.wait = f.jump; };
-  function play() { if (!C || !C.N) return; if (playing) return stop(); select(null); playing = true; if (T >= C.N) { setT(1); for (const f of C.D.files) if (f.birth >= 0) f.g = 0; for (const n of C.dirs) if (n !== C.root && n.birth >= 0) n.g = 0; playFire(0); } else setT(T, true); nextAt = now + .9; }
+  const setT = (v, keep) => { T = v; if (!keep) for (const f of C.D.files) f.wait = 0; onTime({ t: T, n: C.N, date: C.D.commits[T - 1]?.d, text: C.D.commits[T - 1]?.s, playing, files: C.D.files.reduce((s, f) => s + (f.birth < T), 0), done: !!ending }); };
+  /* The replay: slow enough to follow, but a long history still ends within a few minutes. */
+  let ending = 0, began = 0; const beat = () => Math.max(.7, Math.min(2.8, 170 / C.N)) / (+S.pace || 1);
+  const stop = () => { if (playing) { playing = false; ending = 0; speak(null); setT(T, true); } };
+  function playFire(i) {
+    fire(i, beat()); const hit = C.D.files.filter(f => has(f, i)); for (const f of C.D.files) if (f.birth === i) f.wait = f.jump;
+    if (calm || lastTouch > began) return; // the camera leans towards the work, until someone takes over
+    goal.at.copy(C.MID); goal.dist = home * .82; if (hit.length) { const m = V(0, 0, 0); for (const f of hit) m.add(f.dir.pos); goal.at.lerp(m.divideScalar(hit.length), .6); goal.dist = home * .6; }
+  }
+  /** The last scene: the whole city, a wave through all buildings and fireworks. */
+  function finale() {
+    ending = now + 6; speak(null); setT(T, true); if (lastTouch <= began) back(); if (calm) return;
+    for (const f of C.D.files) f.jump = now + 1 + Math.hypot(f.dir.pos.x + f.x, f.dir.pos.z + f.y) / C.RING * 1.4; for (const p of C.folk) p.jump = now + 1 + Math.random() * 3.5;
+    const at = C.plats.length ? C.plats : [C.root]; for (let i = 0; i < 70; i++) { const n = at[i % at.length], a = Math.random() * 6.3, h = (22 + Math.random() * 26) * C.SC, w = (6 + Math.random() * 16) * C.SC, path = []; for (let j = 0; j <= 14; j++) { const u = j / 14; path.push(V(n.pos.x + Math.cos(a) * w * u, n.pos.y + 6 + h * 4 * u * (1 - u * .8), n.pos.z + Math.sin(a) * w * u)); } pulses.push({ path, t0: now + 1 + Math.floor(i / 10) * .55 + Math.random() * .2, dur: 1.5, size: 3 }); }
+  }
+  function play() { if (!C || !C.N) return; if (playing) return stop(); select(null); playing = true; ending = 0; began = lastTouch = now; if (T >= C.N) { setT(1); for (const f of C.D.files) if (f.birth >= 0) f.g = 0; for (const n of C.dirs) if (n !== C.root && n.birth >= 0) n.g = 0; playFire(0); } else setT(T, true); nextAt = now + beat(); }
 
   /* ---- camera and input ---- */
   function size() {
@@ -367,15 +380,15 @@ void main(){ vec3 n=normalize(vN),c=vC; float d=dot(n,normalize(vec3(.55,.75,.36
   let prev = performance.now();
   function frame(ms) {
     requestAnimationFrame(frame); const dt = Math.min(.05, Math.max(0, (ms - prev) / 1000)); prev = ms; now += dt; if (!C || !W) return;
-    if (playing && now >= nextAt) { if (T >= C.N) stop(); else { setT(T + 1, true); playFire(T - 1); nextAt = now + Math.max(.32, Math.min(1.1, 40 / C.N)) + (T >= C.N ? 1.6 : 0); } }
+    if (playing && now >= (ending || nextAt)) { if (ending) stop(); else if (T >= C.N) finale(); else { setT(T + 1, true); playFire(T - 1); nextAt = now + beat() + (T >= C.N ? .8 : 0); } }
     if (hush && now > hush) speak(null);
     if (!calm && S.signals !== false && !playing && !sel && T && now > idle) { idle = now + 5 + Math.random() * 3; fire(Math.max(0, T - 1 - Math.floor(Math.random() * Math.min(12, T)))); }
-    if (!calm && S.spin !== false && now - lastTouch > 4 && !sel) goal.yaw += dt * .045;
-    const k = calm ? 1 : 1 - Math.exp(-dt * 7); cur.yaw += (goal.yaw - cur.yaw) * k; cur.pitch += (goal.pitch - cur.pitch) * k; cur.dist += (goal.dist - cur.dist) * k; at.lerp(goal.at, k);
+    if (!calm && S.spin !== false && (playing && lastTouch <= began || now - lastTouch > 4) && !sel) goal.yaw += dt * (playing ? .07 : .045);
+    const k = calm ? 1 : 1 - Math.exp(-dt * (playing && lastTouch <= began ? 1.3 : 7)); cur.yaw += (goal.yaw - cur.yaw) * k; cur.pitch += (goal.pitch - cur.pitch) * k; cur.dist += (goal.dist - cur.dist) * k; at.lerp(goal.at, k);
     const cp = Math.cos(cur.pitch); cam.position.set(at.x + Math.sin(cur.yaw) * cp * cur.dist, at.y + Math.sin(cur.pitch) * cur.dist, at.z + Math.cos(cur.yaw) * cp * cur.dist); cam.lookAt(at); cam.updateMatrixWorld();
     U.line.value = Math.min(.9, Math.max(.1, cur.dist * .00052)) * (S.outline ?? 1);
     if (sel !== hk) { hk = sel; hs = lit(); }
-    const grow = (g, on) => calm ? +on : g + ((on ? 1 : 0) - g) * (1 - Math.exp(-dt * (on ? 9 : 14)));
+    const grow = (g, on) => calm ? +on : g + ((on ? 1 : 0) - g) * (1 - Math.exp(-dt * (on ? playing ? 4 : 9 : 14)));
     for (const n of C.dirs) { n.g = grow(n.g, n === C.root || n.birth < T && (!playing || n.g > .5 || n.files.concat(n.kids.flatMap(q => q.files)).some(f => f.birth < T && now > (f.wait || 0) - .3))); if (n.grow) n.grow(n.g > .99 ? 1 : n.g); }
     let pc = 0; const look = STYLES[style()].look; life(dt);
     for (const key in C.meshes) {
@@ -411,7 +424,7 @@ void main(){ vec3 n=normalize(vN),c=vC; float d=dot(n,normalize(vec3(.55,.75,.36
     settings(s) { S = s; colors(); if (C) { const strip = f => ({ p: f.p, z: f.z, c: f.c, more: f.more, old: f.old, fresh: f.fresh }); const d = { ...C.D, files: C.D.files.map(strip) }; this.load(d); } },
     /** The people named after things in the code: [{ name, path }] */
     people(l) { crew = l; if (C && S.npcs === 'vars') this.settings(S); },
-    status(m) { status = m; }, focus, play, reset() { select(null); if (C) back(); },
+    status(m) { status = m; }, focus, play, pace(v) { S = { ...S, pace: v }; }, reset() { select(null); if (C) back(); },
     seek(t) { stop(); select(null); setT(t); speak(t - 1); fire(t - 1, true); },
     step(d) { if (!C?.N) return null; const i = Math.max(0, Math.min(C.N - 1, (sel?.commit ?? (d > 0 ? T - 1 : T)) + d)); select({ commit: i }); return C.D.commits[i].h; },
     inset(l, r) { if (inset.l === l && inset.r === r) return; inset = { l, r }; size(); },

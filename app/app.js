@@ -50,31 +50,38 @@ let call; const read = (op, a = {}) => call('read', op, { repo: repo || undefine
 
 /* ---------- settings ---------- */
 const THEMES = {
-  Comic: { sky: '#ffc928', rays: '#ffd044', dots: '#ffb31f', ink: '#17120f', panel: '#fffaf0', accent: '#f5382c', lit: '#ffe64d', main: '#3a302c', ground: '#fff3d6', signal: '#fff27a', folders: FOLDER_COLORS },
-  Midnight: { sky: '#1a2150', rays: '#202a63', dots: '#2d3a85', ink: '#070a1c', panel: '#161b3d', accent: '#ff4f8b', lit: '#ffe07a', main: '#f3f0ff', ground: '#39427c', signal: '#ffffff', folders: ['#4f8cff', '#ff4f8b', '#2ed3c6', '#ffb547', '#a274ff', '#ff7a59', '#7fe08a', '#e7e9ff'] },
-  Blueprint: { sky: '#1f5fbf', rays: '#2467ca', dots: '#4a86dd', ink: '#0b2a5c', panel: '#f2f7ff', accent: '#e2572b', lit: '#fff3b0', main: '#ffffff', ground: '#d5e5ff', signal: '#ffffff', folders: ['#ffffff', '#9cc7ff', '#ffd166', '#ff9f80', '#7fe0d6', '#c9b6ff'] },
-  Candy: { sky: '#ffb3d1', rays: '#ffbfd9', dots: '#ff9cc3', ink: '#3b1230', panel: '#fff5fa', accent: '#d6246e', lit: '#fff59a', main: '#7a2a5c', ground: '#ffffff', signal: '#ffffff', folders: ['#ff5fa2', '#7ac7ff', '#ffe066', '#a78bfa', '#6ee7b7', '#ff9966'] },
-  Newsprint: { sky: '#e9e6df', rays: '#efece6', dots: '#cfcabd', ink: '#111111', panel: '#ffffff', accent: '#d11a1a', lit: '#fff7c2', main: '#111111', ground: '#ffffff', signal: '#d11a1a', folders: ['#ffffff', '#d9d9d9', '#a8a8a8', '#d11a1a', '#6f6f6f'] },
-  Treetops: { sky: '#0d3a40', rays: '#11464b', dots: '#1a6360', ink: '#06191c', panel: '#10302f', accent: '#1fc7ad', lit: '#8dffe0', main: '#d9c08a', ground: '#8a6a45', signal: '#c8ffef', folders: ['#35c9b0', '#9a7bff', '#ff7ac2', '#5aa9ff', '#b6e35a', '#ffb35a'], style: 'trees', halftone: false, sunburst: false, outline: .7 },
-  Cyberpunk: { sky: '#130a26', rays: '#1a0e33', dots: '#3a1766', ink: '#05030d', panel: '#150d29', accent: '#ff2e88', lit: '#ffe14d', main: '#00e5ff', ground: '#2a1a4a', signal: '#00fff0', folders: ['#00e5ff', '#ff2e9a', '#9d5cff', '#4dff9e', '#ff8a2b', '#3d7bff'], style: 'neon', halftone: false, sunburst: false, outline: .5 },
-  Office: { sky: '#e6ebee', rays: '#eef2f4', dots: '#d3dbe0', ink: '#4a5863', panel: '#ffffff', accent: '#2563c9', lit: '#ffe9b0', main: '#4d5b67', ground: '#ffffff', signal: '#2563c9', folders: ['#3b78c4', '#4f9d84', '#d98a4b', '#8a78b8', '#c96a6a', '#6b8794'], style: 'office', halftone: false, sunburst: false, outline: .35 },
+  Comic: { sky: '#ffc928', rays: '#ffd044', dots: '#ffb31f', ink: '#17120f', panel: '#fffaf0', accent: '#f5382c', lit: '#ffe64d', main: '#3a302c', ground: '#fff3d6', signal: '#fff27a', plants: '#3fae62', folders: FOLDER_COLORS },
+  Treetops: { sky: '#0d3a40', rays: '#11464b', dots: '#1a6360', ink: '#06191c', panel: '#10302f', accent: '#1fc7ad', lit: '#8dffe0', main: '#d9c08a', ground: '#8a6a45', signal: '#c8ffef', plants: '#3a9c5c', folders: ['#35c9b0', '#9a7bff', '#ff7ac2', '#5aa9ff', '#b6e35a', '#ffb35a'], style: 'trees', halftone: false, sunburst: false, outline: .7 },
+  Cyberpunk: { sky: '#130a26', rays: '#1a0e33', dots: '#3a1766', ink: '#05030d', panel: '#150d29', accent: '#ff2e88', lit: '#ffe14d', main: '#00e5ff', ground: '#2a1a4a', signal: '#00fff0', plants: '#3fae62', folders: ['#00e5ff', '#ff2e9a', '#9d5cff', '#4dff9e', '#ff8a2b', '#3d7bff'], style: 'neon', halftone: false, sunburst: false, outline: .5 },
+  Office: { sky: '#e6ebee', rays: '#eef2f4', dots: '#d3dbe0', ink: '#4a5863', panel: '#ffffff', accent: '#2563c9', lit: '#ffe9b0', main: '#4d5b67', ground: '#ffffff', signal: '#2563c9', plants: '#58a273', folders: ['#3b78c4', '#4f9d84', '#d98a4b', '#8a78b8', '#c96a6a', '#6b8794'], style: 'office', halftone: false, sunburst: false, outline: .35 },
 };
 // What a theme sets besides its colours.
-const LOOK = { style: 'city', folk: 'match', cars: 'match', ui: 'match', halftone: true, sunburst: true, outline: 1 };
+/* A colour choice is two hues. Every theme uses them in its own way: Comic paints the sky, Treetops the leaves and the night,
+   Cyberpunk only what glows, and Office just a few accents on white. */
+const TINTS = { Original: null, Sunset: [24, 338], Berry: [325, 265], Ocean: [203, 16], Mint: [160, 285], Grape: [266, 40], Cherry: [354, 205] };
+const H = (h, s, l) => '#' + new THREE.Color().setHSL((h % 360 + 360) % 360 / 360, s / 100, l / 100).getHexString();
+const DYES = {
+  Comic: (a, b) => ({ sky: H(a, 92, 63), rays: H(a, 95, 68), dots: H(a, 85, 56), ink: H(a, 30, 8), panel: H(a, 70, 97), accent: H(b, 80, 47), main: H(a, 25, 18), ground: H(a, 75, 94), folders: [H(b, 80, 55), H(a + 180, 75, 42), H(b + 55, 85, 62), H(a + 120, 60, 45), '#ffffff', H(a - 50, 75, 58)] }),
+  Treetops: (a, b) => ({ sky: H(a, 50, 15), rays: H(a, 50, 18), dots: H(a, 45, 25), ink: H(a, 50, 6), panel: H(a, 40, 13), accent: H(b, 75, 60), lit: H(b, 100, 82), signal: H(b, 100, 90), plants: H(a, 48, 46), folders: [H(b, 70, 66), H(a + 60, 60, 64), H(b + 50, 75, 68), H(a - 60, 60, 66), H(a + 150, 55, 64), H(b - 40, 75, 66)] }),
+  Cyberpunk: (a, b) => ({ sky: H(a, 60, 8), rays: H(a, 60, 11), dots: H(a, 65, 24), ink: H(a, 70, 3), panel: H(a, 50, 10), accent: H(b, 100, 60), lit: H(b + 30, 100, 72), main: H(a, 100, 58), ground: H(a, 38, 20), signal: H(a, 100, 75), folders: [H(a, 100, 58), H(b, 100, 60), H(a + 45, 100, 64), H(b + 45, 100, 60), H(a - 45, 95, 64), H(b - 45, 100, 66)] }),
+  Office: (a, b) => ({ sky: H(a, 24, 92), rays: H(a, 26, 95), dots: H(a, 18, 85), ink: H(a, 14, 33), accent: H(a, 62, 40), main: H(a, 14, 34), signal: H(a, 62, 45), folders: [H(a, 50, 52), H(b, 45, 58), H(a + 40, 36, 52), H(b + 40, 40, 58), H(a - 40, 34, 58), H(a, 12, 52)] }),
+};
+const LOOK = { tint: 'Original', style: 'city', folk: 'match', cars: 'match', ui: 'match', halftone: true, sunburst: true, outline: 1 };
 const KINDS = [['city', 'City'], ['trees', 'Village in the trees'], ['neon', 'Cyberpunk'], ['office', 'Office']], SAME = ['match', 'Same as the city'];
 const CHOICES = { style: KINDS, folk: [SAME, ['city', 'Townspeople'], ['trees', 'Forest people'], ['neon', 'Punks'], ['office', 'Office workers']], cars: [SAME, ['city', 'Trams'], ['trees', 'Leaf boats'], ['neon', 'Neon pods'], ['office', 'Monorail']], ui: [SAME, ['city', 'Comic'], ['trees', 'Soft'], ['neon', 'Terminal'], ['office', 'Clean']], npcs: [['off', 'Nobody'], ['random', 'Random people'], ...SNAP ? [] : [['vars', 'Code variables']]] };
-const BASE = { theme: 'Comic', ...THEMES.Comic, ...LOOK, npcs: 'random', npcCount: 30, npcSize: 1, mine: [], trains: true, platform: 1.5, height: 1, heightBy: 'size', labels: true, spin: true, signals: true, maxFiles: 900, maxCommits: 200, maxBranches: 10, autoFetch: 0 };
+const BASE = { theme: 'Comic', ...THEMES.Comic, ...LOOK, npcs: 'random', npcCount: 30, npcSize: 1, pace: 1, mine: [], trains: true, platform: 1.5, height: 1, heightBy: 'size', labels: true, spin: true, signals: true, maxFiles: 900, maxCommits: 200, maxBranches: 10, autoFetch: 0 };
+const dye = (t, tint) => ({ ...LOOK, ...THEMES[t], ...TINTS[tint] ? { ...DYES[t](...TINTS[tint]), tint } : {} });
 const COLOURS = Object.keys(THEMES.Comic), MAX_MINE = 20;
 /** Only the parts that make up a theme. */
 const lookOf = s => Object.fromEntries([...COLOURS, ...Object.keys(LOOK)].map(k => [k, s[k]]));
 const HEX = /^#[0-9a-f]{6}$/i; let S = { ...BASE };
-const tidy = s => { const o = { ...BASE, ...s }; for (const k in THEMES.Comic) if (k === 'folders') { o[k] = (Array.isArray(o[k]) ? o[k] : []).filter(c => HEX.test(c)).slice(0, 16); if (!o[k].length) o[k] = BASE[k]; } else if (!HEX.test(o[k])) o[k] = BASE[k]; for (const k in CHOICES) if (!CHOICES[k].some(c => c[0] === o[k])) o[k] = BASE[k]; for (const k in BASE) if (typeof BASE[k] === 'boolean') o[k] = !!o[k]; else if (typeof BASE[k] === 'number') o[k] = Number.isFinite(+o[k]) ? +o[k] : BASE[k]; return o; };
+const tidy = s => { const o = { ...BASE, ...s }; for (const k in THEMES.Comic) if (k === 'folders') { o[k] = (Array.isArray(o[k]) ? o[k] : []).filter(c => HEX.test(c)).slice(0, 16); if (!o[k].length) o[k] = BASE[k]; } else if (!HEX.test(o[k])) o[k] = BASE[k]; if (!(o.tint in TINTS)) o.tint = ''; for (const k in CHOICES) if (!CHOICES[k].some(c => c[0] === o[k])) o[k] = BASE[k]; for (const k in BASE) if (typeof BASE[k] === 'boolean') o[k] = !!o[k]; else if (typeof BASE[k] === 'number') o[k] = Number.isFinite(+o[k]) ? +o[k] : BASE[k]; return o; };
 const title = t => String(t ?? '').trim().slice(0, 30) || 'My theme';
 const clean = s => { const o = tidy(s); o.mine = (Array.isArray(o.mine) ? o.mine : []).slice(0, MAX_MINE).map(m => ({ name: title(m?.name), ...lookOf(tidy(m)) })); return o; };
 function paint() {
   const d = document.documentElement.style, dark = lum(S.panel) < .45, b = document.body.classList;
-  for (const [k, v] of Object.entries({ sky: S.sky, rays: S.rays, dots: S.dots, lit: S.lit, signal: S.signal, ink: S.ink, panel: S.panel, accent: S.accent, on: onColor(S.accent), text: dark ? '#f7f5ff' : '#17120f', line: dark ? '#aeb4e0' : S.ink })) d.setProperty('--' + k, v);
-  document.body.dataset.style = S.style; document.body.dataset.ui = S.ui === 'match' ? S.style : S.ui; d.colorScheme = dark ? 'dark' : 'light'; b.toggle('dark', dark); b.toggle('rays', S.sunburst); b.toggle('halftone', S.halftone); drawLooks();
+  for (const [k, v] of Object.entries({ sky: S.sky, rays: S.rays, dots: S.dots, lit: S.lit, signal: S.signal, ink: S.ink, panel: S.panel, accent: S.accent, on: onColor(S.accent), text: dark ? '#f7f5ff' : '#17120f', line: dark ? `color-mix(in srgb, ${S.lit} 40%, #b9bdd6)` : S.ink })) d.setProperty('--' + k, v);
+  document.body.dataset.style = S.style; document.body.dataset.ui = S.ui === 'match' ? S.style : S.ui; d.colorScheme = dark ? 'dark' : 'light'; b.toggle('dark', dark); b.toggle('rays', S.sunburst); b.toggle('halftone', S.halftone); drawLooks(); $('pace').textContent = { 1: 'Normal', 2: 'Fast', .5: 'Slow' }[S.pace] || 'Normal';
 }
 let saveT; const set = (patch, reload) => { S = clean({ ...S, ...patch }); paint(); clearTimeout(saveT); saveT = setTimeout(async () => { city.settings(S); if (call) { await write('settings', { settings: S }).catch(fail); if (reload) loadCity().catch(fail); } }, 250); };
 
@@ -84,7 +91,14 @@ if (SNAP) { tab = 'history'; document.body.classList.add('snap'); }
 const hist = { commits: [], more: false, q: '', ref: '', path: '' }; let message = '', amend = false;
 const city = makeCity({ canvas: $('c'), tags: $('tags'), say: $('say'),
   onSelect(o) { if (!o) { picked = null; render(); return; } if (o.file && !o.more) openFile(o.file); else if (o.commit) openCommit(o.commit); else if (o.dir !== undefined) { fileFilter = o.dir ? o.dir + '/' : ''; go('files'); } },
-  onTime({ t, n, date, playing }) { $('t').max = Math.max(n, 1); $('t').value = t; $('t').disabled = $('play').disabled = !n; $('when').textContent = date ? day(date) : ''; $('play').textContent = playing ? 'Pause' : 'Play'; } });
+  onTime({ t, n, date, text, playing, files, done }) { film(playing, done, t, n, date, text, files); $('t').max = Math.max(n, 1); $('t').value = t; $('t').disabled = $('play').disabled = !n; $('when').textContent = date ? day(date) : ''; $('play').textContent = playing ? 'Pause' : 'Play'; } });
+
+/** While the history plays, the menus make room for the city and a caption tells the story. */
+function film(on, done, t, n, date, text, files) {
+  $('cap').hidden = !on; $('pace').hidden = !on; if (on) { q('h2', $('cap')).textContent = done ? state?.name || 'Done' : text; q('p', $('cap')).textContent = done ? `${plural(n, 'commit')}, ${plural(files, 'file')}` : `${day(date)}, commit ${t} of ${n}, ${plural(files, 'file')}`; }
+  if (document.body.classList.toggle('film', on) !== film.on) { film.on = on; insets(); }
+}
+const PACES = [1, 2, .5]; $('pace').onclick = () => { S.pace = PACES[(PACES.indexOf(S.pace) + 1) % PACES.length]; city.pace(S.pace); paint(); if (call) write('settings', { settings: S }).catch(fail); };
 
 let toastT; const toast = (t, bad) => { const e = $('toast'); e.textContent = t; e.className = 'box' + (bad ? ' bad' : ''); e.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => e.hidden = true, bad ? 9000 : 3200); };
 const fail = e => { console.warn(e); toast(e.message || String(e), true); };
@@ -155,7 +169,7 @@ async function poll() {
 addEventListener('visibilitychange', () => { if (!SNAP && !document.hidden && repo && !busy) read('rev').then(r => r.sig !== rev && refresh()).catch(() => {}); });
 
 /* ---------- panel ---------- */
-const go = t => { tab = t; $('body').scrollTop = 0; render(); if (t === 'files' && !fileList) loadFiles(); };
+const go = t => { if (drawer) { closeDrawer(); document.body.classList.remove('nopanel'); } tab = t; $('body').scrollTop = 0; render(); if (t === 'files' && !fileList) loadFiles(); };
 $('tabs').onclick = e => e.target.dataset.tab && go(e.target.dataset.tab);
 $('sync').onclick = e => { const a = e.target.dataset.act; if (a) act(a, {}, { fetch: 'Fetched', pull: 'Pulled', push: 'Pushed' }[a]); };
 $('branch').onclick = () => go('branches');
@@ -254,7 +268,8 @@ function vFiles() {
 
 /* ---------- drawer: diffs, files, commits, settings ---------- */
 let dn = 0;
-const insets = () => { const w = innerWidth; city.inset(w > 820 && !document.body.classList.contains('nopanel') ? 404 : 0, (w > 1300 || w > 1080 && drawer?.studio) && drawer ? $('drawer').offsetWidth + 30 : 0); };
+/** Only one menu is open at a time: the drawer takes the place of the side panel, and closing it brings the panel back. */
+const insets = () => { const b = document.body.classList, w = drawer ? $('drawer').offsetWidth : b.contains('nopanel') ? 0 : $('side').offsetWidth; b.toggle('menu', !!drawer); document.body.style.setProperty('--menu', (w ? w + 40 : drawer ? 40 : 120) + 'px'); city.inset(innerWidth > 820 && w && !b.contains('film') ? w + 24 : 0, 0); };
 function openDrawer(title, acts, again, live) { drawer = { again, live }; $('drawer').hidden = false; $('drawer').classList.remove('studio'); q('h2', $('drawer')).textContent = title; q('h2', $('drawer')).title = title; q('.acts').replaceChildren(...acts); insets(); return ++dn; }
 function closeDrawer() { drawer = null; dn++; $('drawer').hidden = true; $('view').replaceChildren(); insets(); }
 q('.x').onclick = () => { closeDrawer(); picked = null; city.focus(null); render(); };
@@ -277,7 +292,7 @@ function openFile(path, blame) {
   picked = path; city.focus({ file: path }); render();
   if (SNAP) {
     const D = window.GITLY.data, size = D.city.files.find(f => f.p === path)?.z, l = D.log.filter(c => D.commits[c.h.slice(0, 10)].files.some(f => f.path === path));
-    const n = openDrawer(split(path)[0], [btn('History', () => { hist.path = path; hist.q = hist.ref = ''; hist.commits = []; go('history'); loadHistory().catch(fail); if (innerWidth <= 820) { closeDrawer(); document.body.classList.remove('nopanel'); } })]);
+    const n = openDrawer(split(path)[0], [btn('History', () => { hist.path = path; hist.q = hist.ref = ''; hist.commits = []; go('history'); loadHistory().catch(fail); })]);
     return put(n, el('div', { class: 'pad' }, el('p', { class: 'msg', textContent: path }), size === undefined ? null : el('p', { class: 'msg', textContent: size < 1024 ? plural(size, 'byte') : size < 1 << 20 ? (size / 1024).toFixed(1) + ' KB' : (size / (1 << 20)).toFixed(1) + ' MB' })), el('h3', {}, el('span', { textContent: l.length ? 'Changed in ' + plural(l.length, 'commit') : 'Not changed in the commits on this page' })),
       ...l.slice(0, 200).map(c => el('div', { class: 'item' }, el('button', { type: 'button', class: 'main', onclick: () => openCommit(c.h) }, el('b', { textContent: c.s }), el('small', { textContent: `${c.a}, ${day(c.d)}` })))));
   }
@@ -306,31 +321,71 @@ async function openCommit(hash) {
 }
 
 /* ---------- themes: the bar over the city and the Customize panel ---------- */
-/** A small picture of a look: its city style in its colours. */
+/** A picture of a look: a scene of its style, drawn in its colours. */
 function picture(c) {
-  const [a, b, d, e] = [0, 1, 2, 3].map(i => c.folders[i % c.folders.length]), box = (x, y, w, h, f, more = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" ${more}/>`, line = `stroke="${c.ink}" stroke-width="1.5"`, base = `<ellipse cx="60" cy="58" rx="48" ry="9" fill="${c.ground}" ${line}/>`;
-  const art = {
-    city: () => base + [[24, 26, a], [43, 14, b], [62, 22, d], [81, 32, e]].map(([x, y, f]) => box(x, y, 15, 56 - y, f, line) + box(x + 3, y + 5, 3, 4, c.lit) + box(x + 9, y + 5, 3, 4, c.ink) + box(x + 3, y + 13, 3, 4, c.ink)).join(''),
-    trees: () => box(53, 58, 14, 14, '#7b5233') + `<circle cx="16" cy="36" r="13" fill="#2f8f5b"/><circle cx="104" cy="32" r="15" fill="#3fae62"/><circle cx="24" cy="60" r="9" fill="#58b84f"/><circle cx="96" cy="61" r="10" fill="#1f7a63"/>` + base + [[36, 34, a], [58, 24, b], [80, 38, d]].map(([x, y, f]) => box(x - 6, y + 6, 12, 50 - y, f) + `<path d="M${x - 11} ${y + 8}L${x} ${y - 6}L${x + 11} ${y + 8}Z" fill="#7b5233" ${line}/>` + box(x - 2, y + 11, 4, 5, c.lit)).join(''),
-    neon: () => base + [[22, 24, a], [42, 8, b], [62, 18, d], [82, 30, e]].map(([x, y, f]) => box(x, y, 15, 56 - y, c.ink, `stroke="${f}" stroke-width="2"`) + box(x + 4, y + 5, 3, 3, f) + box(x + 9, y + 11, 3, 3, c.lit) + box(x + 4, y + 17, 3, 3, f)).join(''),
-    office: () => base + [[22, 28, a], [44, 14, b], [68, 24, d]].map(([x, y, f]) => box(x, y, 20, 56 - y, '#ffffff', line) + [6, 13, 20].filter(o => y + o < 48).map(o => box(x + 1, y + o, 18, 3, '#9fc0dc')).join('') + box(x, 52, 20, 4, f)).join(''),
-  }[c.style || 'city']();
-  return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 72" preserveAspectRatio="xMidYMid slice"><rect width="120" height="72" fill="${c.sky}"/>${art}<rect x="0" y="68" width="120" height="4" fill="${c.accent}"/></svg>`)}")`;
+  const F = i => c.folders[i % c.folders.length], ink = c.ink, W = 320, HT = 150;
+  const R = (x, y, w, h, f, m = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" ${m}/>`, O = (x, y, r, f, m = '') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${m}/>`, D = (d, f, m = '') => `<path d="${d}" fill="${f}" ${m}/>`, G = (t, x) => `<g ${t}>${x}</g>`;
+  const each = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join(''), fade = (id, a, b, more = '') => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1" ${more}><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`, pen = w => `stroke="${ink}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`;
+  const windows = (x, y, w, h, on, off, sx = 9, sy = 11) => { let o = '', k = Math.round(x); for (let j = y; j + 6 < h; j += sy) for (let i = x; i + 5 <= x + w; i += sx) { k = k * 16807 % 2147483647 || 7; o += R(i, j, 5, 6, k % 5 < 2 ? on : off); } return o; };
+  const SCENES = {
+    city() {
+      const b = (x, y, w, f) => R(x, y, w, 128 - y, f, pen(3)) + R(x + w - 7, y + 2, 5.5, 125 - y, ink, 'opacity=".22"') + windows(x + 6, y + 8, w - 16, 118, c.lit, ink);
+      return `<defs><pattern id="h" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="4" cy="4" r="2.3" fill="${c.dots}"/></pattern></defs>` + R(0, 0, W, HT, c.sky) + each(12, i => { const a = i / 12 * 6.283, e = a + .26; return D(`M170 90L${170 + 300 * Math.cos(a)} ${90 + 300 * Math.sin(a)}L${170 + 300 * Math.cos(e)} ${90 + 300 * Math.sin(e)}Z`, c.rays); }) + R(0, 70, W, 80, 'url(#h)', 'opacity=".7"')
+        + D('M232 10l9 13 15-7-2 16 17 3-13 10 9 14-16-2-5 15-10-12-14 8 2-16-16-5 14-8-7-14 15 3z', c.accent, pen(3)) + D('M240 26l-9 16h9l-4 14 14-19h-9l5-11z', '#ffffff', pen(1.5))
+        + `<ellipse cx="172" cy="128" rx="138" ry="17" fill="${c.ground}" ${pen(3)}/>` + b(92, 62, 34, F(0)) + b(130, 26, 38, F(1)) + b(172, 48, 34, F(2)) + b(210, 76, 32, F(3))
+        + D('M-5 142C70 118 230 150 330 116', 'none', `stroke="${ink}" stroke-width="9"`) + D('M-5 142C70 118 230 150 330 116', 'none', `stroke="${F(0)}" stroke-width="4"`) + G('transform="translate(250 117) rotate(-9)"', R(0, 0, 44, 17, F(1), pen(2.5) + ' rx="4"') + R(5, 4, 9, 6, '#ffffff') + R(18, 4, 9, 6, '#ffffff') + R(31, 4, 9, 6, '#ffffff'))
+        + G('transform="translate(46 0)"', D('M-20 152Q-20 108 0 108T20 152Z', c.accent, pen(3)) + D('M17 122Q34 112 32 92', 'none', `stroke="${ink}" stroke-width="10" stroke-linecap="round"`) + D('M17 122Q34 112 32 92', 'none', `stroke="${c.accent}" stroke-width="5" stroke-linecap="round"`) + O(32, 90, 5, '#ffd9b8', pen(2.5)) + O(0, 88, 22, '#ffd9b8', pen(3)) + D('M-22 86Q-22 62 2 64T22 84Q8 84 2 74Q-6 86-22 86Z', '#4a2e22', pen(3)) + O(-6, 92, 2.6, ink) + O(9, 92, 2.6, ink) + D('M-5 99Q2 106 9 99', 'none', pen(2.5)));
+    },
+    trees() {
+      const pine = (x, y, k, f, o) => G(`opacity="${o}"`, R(x - 3 * k, y, 6 * k, 160, f) + O(x, y, 24 * k, f) + O(x - 17 * k, y + 13 * k, 17 * k, f) + O(x + 18 * k, y + 11 * k, 18 * k, f));
+      const hut = (x, y, k, f) => G(`transform="translate(${x} ${y}) scale(${k})"`, R(-13, -20, 26, 20, f) + R(6, -20, 7, 20, ink, 'opacity=".25"') + R(-5, -14, 10, 14, c.lit) + O(0, -8, 17, c.lit, 'opacity=".2"') + D('M-24-17L0-46L24-17Q0-10-24-17Z', '#7b5233') + D('M0-46L24-17Q14-14 4-14Z', '#5a3a24'));
+      const man = (x, y, k, f) => G(`transform="translate(${x} ${y}) scale(${k})"`, D('M2-16Q16-14 14-30', 'none', 'stroke="#3f9fe0" stroke-width="2.4" stroke-linecap="round"') + D('M-4 0L-2-20M4 0L2-20', 'none', 'stroke="#3f9fe0" stroke-width="4" stroke-linecap="round"') + D('M-6-18L-8-40Q0-46 8-40L6-18Z', '#3f9fe0') + D('M-7-25L-7-16L0-12L7-16L7-25Z', f) + D('M-8-39L-15-24M8-39L17-30', 'none', 'stroke="#3f9fe0" stroke-width="3.4" stroke-linecap="round"') + D('M-7-54L-19-61L-8-48ZM7-54L19-61L8-48Z', '#3488cc') + `<ellipse cx="0" cy="-51" rx="9" ry="10.5" fill="#4aa9ea"/>` + D('M-9-54Q-6-65 3-62T9-52Q3-59-9-54Z', '#1d2233') + O(-3.6, -50, 1.9, c.lit) + O(3.6, -50, 1.9, c.lit));
+      return `<defs>${fade('s', H2(c.sky, -.25), H2(c.sky, .3))}<radialGradient id="m"><stop stop-color="${c.lit}" stop-opacity=".55"/><stop offset="1" stop-color="${c.lit}" stop-opacity="0"/></radialGradient></defs>` + R(0, 0, W, HT, 'url(#s)') + O(232, 42, 78, 'url(#m)') + O(232, 42, 25, H2(c.lit, .55)) + O(224, 36, 5, c.lit, 'opacity=".5"') + O(240, 50, 3.5, c.lit, 'opacity=".5"')
+        + [[20, 58, 1], [82, 36, 1.1], [168, 60, .9], [300, 46, 1.2]].map(([x, y, k]) => pine(x, y, k, H2(c.plants, -.35), .4)).join('') + pine(2, 50, 1.5, H2(c.plants, -.25), .95) + pine(318, 70, 1.4, H2(c.plants, -.2), .95)
+        + D('M98 156Q116 128 110 106L170 106Q164 130 186 156Z', '#6a452b') + D('M146 156Q152 130 148 106L170 106Q164 130 186 156Z', '#4f3220') + D('M190 104Q222 122 262 112', 'none', 'stroke="#8a6a45" stroke-width="3"') + D('M190 90Q222 108 262 98', 'none', 'stroke="#8a6a45" stroke-width="1.5"') + each(7, i => R(196 + i * 10, 95 + [3, 6, 8, 9, 8, 6, 3][i], 1.5, 14, '#8a6a45'))
+        + `<ellipse cx="140" cy="104" rx="66" ry="10" fill="#8a6a45"/><ellipse cx="288" cy="112" rx="34" ry="7" fill="#8a6a45"/>` + hut(104, 102, .95, F(0)) + hut(172, 102, .85, F(1)) + hut(138, 100, 1.35, F(2)) + hut(292, 110, .9, F(3))
+        + each(13, i => O(78 + i * 10.4, 113 + (i * 7) % 5, 8 + (i * 5) % 5, H2(c.plants, [0, .16, -.14][i % 3]))) + each(6, i => O(262 + i * 11, 120 + i % 2 * 3, 9, H2(c.plants, [.1, -.1][i % 2])))
+        + G('', man(214, 146, 1.25, F(0)) + man(52, 140, .9, F(2))) + D('M190 143Q222 154 262 140Q258 156 224 157T190 143Z', H2(c.plants, .25)) + [[40, 30], [70, 88], [128, 24], [190, 66], [206, 20], [270, 82], [250, 128], [24, 112]].map(([x, y]) => O(x, y, 5, c.lit, 'opacity=".25"') + O(x, y, 1.8, c.signal)).join('');
+    },
+    neon() {
+      const b = (x, y, w, f) => R(x, y, w, 112 - y, H2(c.sky, -.35)) + windows(x + 5, y + 7, w - 9, 108, f, H2(c.sky, .1), 8, 10) + D(`M${x} 112V${y}H${x + w}V112`, 'none', `stroke="${f}" stroke-width="4" opacity=".3"`) + D(`M${x} 112V${y}H${x + w}V112`, 'none', `stroke="${f}" stroke-width="1.5"`);
+      return `<defs>${fade('s', H2(c.sky, -.3), H2(c.accent, -.45))}${fade('u', c.lit, c.accent)}<clipPath id="k"><path d="M0 0H320V112H0Z"/></clipPath></defs>` + R(0, 0, W, HT, 'url(#s)') + G('clip-path="url(#k)"', O(168, 74, 62, c.accent, 'opacity=".16"') + O(168, 74, 50, 'url(#u)') + each(6, i => R(110, 74 + i * 7.5, 120, 1.4 + i * .8, H2(c.accent, -.5))))
+        + b(14, 52, 30, F(2)) + b(48, 24, 34, F(0)) + b(86, 66, 26, F(3)) + b(222, 62, 26, F(4)) + b(250, 16, 36, F(1)) + b(288, 48, 30, F(0)) + R(64, 10, 2, 14, F(0)) + O(65, 9, 3, c.lit) + R(267, 4, 2, 12, F(1)) + O(268, 4, 3, c.lit)
+        + R(84, 30, 13, 44, F(1)) + each(4, i => R(87, 34 + i * 10, 7, 6, H2(c.sky, -.3))) + R(236, 44, 13, 38, F(0)) + each(3, i => R(239, 48 + i * 11, 7, 7, H2(c.sky, -.3)))
+        + R(0, 111, W, 39, H2(c.sky, -.3)) + each(17, i => D(`M${160 + (i - 8) * 11} 112L${160 + (i - 8) * 58} 150`, 'none', `stroke="${c.main}" stroke-width="1" opacity=".55"`)) + [112, 117, 125, 137].map(y => R(0, y, W, 1.2, c.main, 'opacity=".7"')).join('') + R(0, 110, W, 2, c.main)
+        + D('M-4 92H324', 'none', `stroke="${c.accent}" stroke-width="7" opacity=".25"`) + D('M-4 92H324', 'none', `stroke="${c.accent}" stroke-width="2"`) + G('transform="translate(196 78)"', D('M0 12Q2 0 16 0H52Q62 2 66 12Z', H2(c.sky, .12)) + R(16, 3, 34, 4, c.lit) + R(0, 11, 66, 2, F(0)))
+        + G('transform="translate(150 152)"', D('M-30 0L-26-34Q0-46 26-34L30 0Z', '#191423') + D('M-26-34Q0-46 26-34', 'none', `stroke="${F(1)}" stroke-width="2.5"`) + D('M-9-38L0-20L9-38', 'none', `stroke="${F(0)}" stroke-width="2.5"`) + R(-14, -70, 28, 32, '#d3a893', 'rx="7"') + D('M-4-68L-9-92L-2-84L2-97L6-84L13-90L8-68Z', F(1)) + R(-18, -61, 36, 10, c.main, 'rx="3" opacity=".35"') + R(-16, -60, 32, 8, c.main, 'rx="2"') + R(-12, -58, 12, 2, '#ffffff'));
+    },
+    office() {
+      const b = (x, y, w, f) => R(x + 6, y + 6, w, 122 - y, ink, 'opacity=".08" rx="3"') + R(x, y, w, 124 - y, '#ffffff', 'rx="3"') + each(Math.floor((112 - y) / 13), i => R(x + 5, y + 9 + i * 13, w - 10, 7, i % 3 === 1 ? '#c3dcee' : '#9fc4de') + R(x + 5 + w * .55, y + 9 + i * 13, w * .16, 7, '#ffffff', 'opacity=".45"')) + R(x, 118, w, 6, f) + R(x - 2, y - 3, w + 4, 5, f, 'rx="2"');
+      const plant = (x, y, k) => G(`transform="translate(${x} ${y}) scale(${k})"`, O(0, -18, 10, c.plants) + O(-7, -12, 7, H2(c.plants, -.12)) + O(7, -12, 7, H2(c.plants, .14)) + D('M-7-6H7L5 6H-5Z', '#ffffff', `stroke="${H2(ink, .5)}" stroke-width="1"`));
+      return `<defs>${fade('s', H2(c.sky, .1), '#ffffff')}</defs>` + R(0, 0, W, HT, 'url(#s)') + O(262, 34, 17, c.accent, 'opacity=".14"') + D('M30 34h34a9 9 0 0 0-3-17a13 13 0 0 0-24 2a8 8 0 0 0-7 15zM196 24h26a7 7 0 0 0-2-13a10 10 0 0 0-18 1a6 6 0 0 0-6 12z', '#ffffff')
+        + `<ellipse cx="168" cy="126" rx="150" ry="15" fill="${H2(c.sky, -.06)}"/>` + b(86, 58, 44, F(1)) + b(136, 24, 48, F(0)) + b(190, 66, 46, F(2)) + b(244, 48, 40, F(3))
+        + R(60, 104, 5, 30, '#ffffff') + R(296, 104, 5, 30, '#ffffff') + R(0, 100, W, 5, H2(ink, .55)) + G('transform="translate(196 84)"', R(0, 0, 76, 17, '#ffffff', `rx="8" stroke="${H2(ink, .5)}" stroke-width="1"`) + R(6, 4, 64, 6, '#54636f', 'rx="3"') + R(3, 12, 70, 2.5, c.accent)) + plant(110, 134, .9) + plant(236, 137, 1.1) + plant(300, 134, .8)
+        + G('transform="translate(48 152)"', D('M-22 0L-20-36Q0-48 20-36L22 0Z', '#ffffff', `stroke="${H2(ink, .55)}" stroke-width="1.5"`) + D('M-4-41L0-36L4-41L6-12L0-5L-6-12Z', c.accent) + O(0, -60, 18, '#f2c7a2') + D('M-18-60Q-20-81 1-80T18-60Q8-62 5-70Q-4-60-18-60Z', '#3b2b25') + O(-5, -57, 1.9, '#2c2522') + O(7, -57, 1.9, '#2c2522') + D('M-3-50Q1-47 6-50', 'none', 'stroke="#2c2522" stroke-width="1.6" stroke-linecap="round"') + R(24, -26, 28, 20, '#a9764b', 'rx="3"') + D('M32-26v-5h12v5', 'none', 'stroke="#7d5433" stroke-width="2.5"') + R(36, -19, 4, 4, '#ffe9b0'));
+    },
+  };
+  return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${HT}" preserveAspectRatio="xMidYMid slice">${SCENES[c.style]()}</svg>`)}")`;
 }
-const presets = () => [...Object.entries(THEMES).map(([name, c]) => ({ name, look: { ...LOOK, ...c } })), ...S.mine.map((m, i) => ({ name: m.name, look: lookOf(m), i }))];
-const isOn = p => COLOURS.concat(Object.keys(LOOK)).every(k => String(S[k]) === String(p.look[k]));
+/** Lighter (k above 0) or darker. */
+const H2 = (c, k) => '#' + new THREE.Color(c).lerp(new THREE.Color(k > 0 ? '#fff' : '#000'), Math.abs(k)).getHexString();
+const themeName = () => THEMES[S.theme] ? S.theme : Object.keys(THEMES).find(t => (THEMES[t].style || 'city') === S.style);
+const presets = () => [...Object.keys(THEMES).map(name => ({ name, look: dye(name, S.tint) })), ...S.mine.map(m => ({ name: m.name, look: lookOf(m), mine: true }))];
+const isOn = p => p.mine ? Object.keys(p.look).every(k => String(S[k]) === String(p.look[k])) : S.theme === p.name;
+/** The colour choices, shown the way the current theme uses them. */
+const tints = small => Object.keys(TINTS).map(t => { const l = dye(themeName(), t), b = btn(small ? '' : t, () => wear({ ...lookOf(S), ...Object.fromEntries(COLOURS.map(k => [k, l[k]])), tint: t }, S.theme), 'tint', { ariaLabel: t + ' colours', title: t, ariaPressed: String(S.tint === t) }), i = el('i'); i.style.background = `conic-gradient(${l.accent} 0 33%, ${l.style === 'trees' ? l.plants : l.folders[0]} 0 66%, ${l.sky} 0)`; b.prepend(i); return b; });
 const undo = [];
 /** Puts on a whole look. Undo brings the one before back. */
 function wear(look, name) { undo.push({ ...lookOf(S), theme: S.theme }); if (undo.length > 30) undo.shift(); set({ ...look, theme: name }); if (drawer?.studio) openCustomize(); }
 let shownLooks = '';
 function drawLooks() {
-  const l = presets(), key = JSON.stringify([S.mine, l.map(isOn)]); if (key === shownLooks) return; shownLooks = key;
+  const l = presets(), key = JSON.stringify([S.mine, S.theme, S.tint, S.style, l.map(isOn)]); if (key === shownLooks) return; shownLooks = key;
   const was = document.activeElement?.closest?.('#swatches') ? [...$('swatches').children].indexOf(document.activeElement) : -1;
-  $('swatches').replaceChildren(...l.map(p => { const b = btn('', () => wear(p.look, p.name), '', { ariaLabel: p.name, title: p.name, ariaPressed: String(isOn(p)) }); b.style.backgroundImage = picture(p.look); return b; })); if (was >= 0) $('swatches').children[was]?.focus();
+  $('swatches').replaceChildren(...l.map(p => { const b = btn('', () => wear(p.look, p.name), '', { ariaLabel: p.name, title: p.name, ariaPressed: String(isOn(p)) }); b.style.backgroundImage = picture(p.look); return b; }), el('span', { class: 'gap' }), ...tints(true)); if (was >= 0) $('swatches').children[was]?.focus();
 }
 const tick = (k, t) => el('label', { class: 'opt' }, t, el('input', { type: 'checkbox', id: 'set-' + k, checked: S[k], onchange: e => set({ [k]: e.target.checked }) }));
 const num = (k, t, min, max, step, load) => el('label', { class: 'opt' }, t, el('input', { type: load ? 'number' : 'range', id: 'set-' + k, min, max, step, value: S[k], [load ? 'onchange' : 'oninput']: e => { const v = Math.min(max, Math.max(min, +e.target.value || min)); if (load) e.target.value = v; set({ [k]: v }, load); } }));
-const color = (k, t) => el('label', { class: 'opt' }, t, el('input', { type: 'color', id: 'set-' + k, value: S[k], oninput: e => set({ [k]: e.target.value, theme: 'Custom' }) }));
+const color = (k, t) => el('label', { class: 'opt' }, t, el('input', { type: 'color', id: 'set-' + k, value: S[k], oninput: e => set({ [k]: e.target.value, tint: '' }) }));
 const choose = (k, t) => el('label', { class: 'opt' }, t, el('select', { id: 'set-' + k, onchange: e => { set({ [k]: e.target.value }); meet().catch(fail); } }, ...CHOICES[k].map(([v, t]) => el('option', { value: v, textContent: t, selected: S[k] === v }))));
 const group = (t, ...k) => el('fieldset', {}, el('legend', { textContent: t }), ...k), cols = (...k) => el('div', { class: 'cols' }, ...k);
 const cards = (l, on, pick) => el('div', { class: 'cards' }, l.map(p => { const b = btn('', () => pick(p), '', { ariaPressed: String(on(p)) }), i = el('i'); i.style.backgroundImage = picture(p.look); b.append(i, el('span', { textContent: p.name })); return b; }));
@@ -339,13 +394,13 @@ const cards = (l, on, pick) => el('div', { class: 'cards' }, l.map(p => { const 
 const pack = (name, look) => 'gitly-theme:' + btoa(unescape(encodeURIComponent(JSON.stringify({ name, ...look }))));
 const unpack = t => { try { const o = JSON.parse(decodeURIComponent(escape(atob(t.trim().replace(/^gitly-theme:/, ''))))); if (!o || !HEX.test(o.sky)) throw 0; return { name: title(o.name), look: lookOf(tidy(o)) }; } catch { throw new Error('That is not a Gitly theme.'); } };
 const keep = async (name, look) => { const others = S.mine.filter(m => m.name !== name); if (others.length >= MAX_MINE) throw new Error(`You can keep ${MAX_MINE} themes. Delete one first.`); undo.push({ ...lookOf(S), theme: S.theme }); set({ ...look, theme: name, mine: [...others, { name, ...look }] }); openCustomize(); };
-const saveTheme = async () => { const n = await ask('Save this look', 'It gets its own place in the theme bar.', { input: 'Name of your theme', value: S.theme === 'Custom' || THEMES[S.theme] ? '' : S.theme, yes: 'Save' }); if (n) await keep(title(n), lookOf(S)); };
+const saveTheme = async () => { const n = await ask('Save this look', 'It gets its own place in the theme bar.', { input: 'Name of your theme', value: S.mine.some(m => m.name === S.theme) ? S.theme : '', yes: 'Save' }); if (n) await keep(title(n), lookOf(S)); };
 const pasteTheme = async () => { const t = await ask('Add a theme', 'Paste the text of a theme that someone copied for you.', { input: 'gitly-theme:…', yes: 'Add' }); if (t) { const p = unpack(t); await keep(p.name, p.look); } };
 const copyTheme = async () => { const t = pack(S.theme, lookOf(S)); try { await navigator.clipboard.writeText(t); toast('Theme copied. Others can add it with "Add from text".'); } catch { await ask('Copy this text', 'Select it and copy it.', { input: 'Theme', value: t }); } };
-/** Mixes parts of different themes. Colours stay together, so everything remains readable. */
+/** A random theme and colour choice, with visitors from another theme. */
 function surprise() {
-  const any = l => l[Math.floor(Math.random() * l.length)], c = any(Object.values(THEMES).filter(t => t.sky !== S.sky)), k = () => any(KINDS)[0], rays = Math.random() < .5;
-  wear({ ...LOOK, ...Object.fromEntries(COLOURS.map(x => [x, c[x]])), folders: [...c.folders].sort(() => Math.random() - .5), style: k(), folk: k(), cars: k(), ui: k(), sunburst: rays, halftone: rays, outline: any([.4, .7, 1]) }, 'Custom');
+  const any = l => l[Math.floor(Math.random() * l.length)], t = any(Object.keys(THEMES)), k = () => Math.random() < .5 ? 'match' : any(KINDS)[0];
+  wear({ ...dye(t, any(Object.keys(TINTS).filter(x => x !== S.tint))), folk: k(), cars: k() }, t);
 }
 
 let part = 'Themes';
@@ -353,15 +408,14 @@ $('custom').onclick = () => drawer?.studio ? q('.x').click() : openCustomize();
 function openCustomize() {
   const back = btn('Undo', () => { const u = undo.pop(); if (u) { set(u); openCustomize(); } }, '', { disabled: !undo.length });
   const n = openDrawer('Customize', [btn('Surprise me', surprise, 'hot'), back]); drawer.studio = true; $('drawer').classList.add('studio'); insets();
-  const pal = el('div', { class: 'pal' }), drawPal = () => pal.replaceChildren(...S.folders.map((c, i) => el('input', { type: 'color', value: c, ariaLabel: `Folder colour ${i + 1}`, oninput: e => { const f = [...S.folders]; f[i] = e.target.value; set({ folders: f, theme: 'Custom' }); } })), S.folders.length < 16 ? btn('Add', () => { set({ folders: [...S.folders, '#ff7a1a'], theme: 'Custom' }); drawPal(); }) : '', S.folders.length > 1 ? btn('Remove last', () => { set({ folders: S.folders.slice(0, -1), theme: 'Custom' }); drawPal(); }) : ''); drawPal();
-  const custom = p => ({ ...lookOf(S), ...p }), kinds = KINDS.map(([v, name]) => ({ name, v, look: custom({ style: v }) }));
+  const pal = el('div', { class: 'pal' }), drawPal = () => pal.replaceChildren(...S.folders.map((c, i) => el('input', { type: 'color', value: c, ariaLabel: `Folder colour ${i + 1}`, oninput: e => { const f = [...S.folders]; f[i] = e.target.value; set({ folders: f, tint: '' }); } })), S.folders.length < 16 ? btn('Add', () => { set({ folders: [...S.folders, '#ff7a1a'], tint: '' }); drawPal(); }) : '', S.folders.length > 1 ? btn('Remove last', () => { set({ folders: S.folders.slice(0, -1), tint: '' }); drawPal(); }) : ''); drawPal();
   const PARTS = {
-    Themes: () => [cards(presets(), isOn, p => wear(p.look, p.name)),
+    Themes: () => [cards(presets(), isOn, p => wear(p.look, p.name)), group('Colours', el('div', { class: 'tints' }, tints())),
       group('Your own', el('p', { class: 'msg', textContent: 'Change anything in the other tabs, then save the result as your own theme.' }), el('div', { class: 'row wrap' }, btn('Save this look', () => saveTheme().catch(fail), 'hot'), btn('Copy as text', () => copyTheme().catch(fail)), btn('Add from text', () => pasteTheme().catch(fail))),
         ...S.mine.map((m, i) => el('div', { class: 'opt' }, el('span', { textContent: m.name }), btn('Delete', async () => { if (await ask('Delete this theme?', m.name, { yes: 'Delete' })) { set({ mine: S.mine.filter((_, j) => j !== i) }); openCustomize(); } }, '', { ariaLabel: 'Delete ' + m.name }))))],
-    City: () => [cards(kinds, p => S.style === p.v, p => wear(p.look, 'Custom')), group('Details', cols(num('platform', 'Platform size', 1, 2.5, .1), num('height', 'Building height', .4, 2, .1), num('outline', 'Outline thickness', 0, 2.5, .1), tick('labels', 'Labels'), tick('sunburst', 'Sunburst'), tick('halftone', 'Halftone dots'), tick('spin', 'Slow rotation'), tick('signals', 'Random signals')))],
+    City: () => [group('City', cols(choose('style', 'Buildings'), num('platform', 'Platform size', 1, 2.5, .1), num('height', 'Building height', .4, 2, .1), num('outline', 'Outline thickness', 0, 2.5, .1), tick('labels', 'Labels'), tick('sunburst', 'Sunburst'), tick('halftone', 'Halftone dots'), tick('spin', 'Slow rotation'), tick('signals', 'Random signals')))],
     People: () => [group('People', cols(choose('npcs', 'Who lives here'), choose('folk', 'Characters'), num('npcCount', 'How many', 1, 120, 1), num('npcSize', 'Size', .6, 2, .1))), group('Trains', cols(tick('trains', 'Trains'), choose('cars', 'Kind of train')))],
-    Colours: () => [group('Background', cols(color('sky', 'Background'), color('rays', 'Sunburst'), color('dots', 'Dots'))), group('City', cols(color('ground', 'District ground'), color('lit', 'Lights'), color('main', 'Current branch'), color('signal', 'Signals'), color('ink', 'Outlines'))), group('Folders and other branches', pal)],
+    Colours: () => [group('Choose', el('div', { class: 'tints' }, tints())), group('Background', cols(color('sky', 'Background'), color('rays', 'Sunburst'), color('dots', 'Dots'))), group('City', cols(color('ground', 'Platforms'), color('plants', 'Plants'), color('lit', 'Lights'), color('main', 'Current branch'), color('signal', 'Signals'), color('ink', 'Outlines'))), group('Folders and other branches', pal)],
     Panels: () => [group('Panels and buttons', cols(choose('ui', 'Style'), color('panel', 'Panels'), color('accent', 'Buttons')))],
   };
   put(n, el('div', { class: 'parts', role: 'tablist' }, Object.keys(PARTS).map(p => btn(p, () => { part = p; openCustomize(); $('view').scrollTop = 0; $('part-' + p).focus(); }, '', { id: 'part-' + p, role: 'tab', ariaSelected: String(p === part) }))), el('div', { class: 'set' }, ...PARTS[part]()));
@@ -379,7 +433,7 @@ function openSettings() {
 
 /* ---------- bottom bar, keys, start ---------- */
 $('play').onclick = () => city.play(); $('t').oninput = e => city.seek(+e.target.value);
-const togglePanel = () => { document.body.classList.toggle('nopanel'); insets(); }; $('grip').onclick = togglePanel; addEventListener('resize', insets);
+const togglePanel = () => { if (drawer) { q('.x').click(); document.body.classList.remove('nopanel'); } else document.body.classList.toggle('nopanel'); insets(); }; $('grip').onclick = togglePanel; addEventListener('resize', insets);
 addEventListener('keydown', e => {
   if ($('ask').open) return; if (e.key === 'Escape') { if (!$('start').hidden) { if (repo) $('startx').click(); } else if (drawer) q('.x').click(); else city.reset(); return; }
   if (e.target.closest('input,textarea,select,button') || e.ctrlKey || e.metaKey || e.altKey || !$('start').hidden) return;
