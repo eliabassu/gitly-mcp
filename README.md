@@ -163,7 +163,7 @@ The view in the browser talks to Gitly directly, so clicking around there uses n
 - **It runs on your computer.** There is no Gitly server and no tracking.
 - **What goes online:** Git talks to your own remotes, the page loads its fonts from Google Fonts, and auto-update asks GitHub if you turn it on. What Claude reads through Gitly becomes part of your chat, like anything else you share with Claude.
 - **Your login stays with Git.** Gitly never sees or stores it.
-- **Nothing is lost without a yes.** Discarding changes, deleting a stash and force-deleting a branch need your confirmation. Claude apps that can't show Gitly's question rely on Claude to ask you.
+- **Nothing is lost without a yes.** Discarding changes, aborting a merge, deleting a stash and force-deleting a branch need your confirmation. Claude apps that can't show Gitly's question rely on Claude to ask you.
 - **The browser page** can only be reached from your computer, and only with the secret in its link. Don't share that link while Gitly is running.
 - **Git is called safely:** never through a shell, and reading files never leaves the repo.
 

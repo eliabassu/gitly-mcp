@@ -117,9 +117,14 @@ test('things that cannot be undone need a yes', async () => {
   let r = await g.tool('gitly_write', { op: 'discard', args }); assert.ok(r.bad); assert.match(r.t, /Nothing was changed[^]*lost\.txt \(new, will be deleted\)[^]*confirm: true/); assert.ok(existsSync(lost));
   assert.ok(!(await g.tool('gitly_write', { op: 'discard', args: { ...args, confirm: true } })).bad); assert.ok(!existsSync(lost)); g.stop();
   put('lost.txt', 'x'); let answer = 'decline', seen = [];
-  g = start(entry, dir, { GITLY_HOME: join(tmp, 'home-a') }, m => { seen.push(m); return { action: answer }; }); await g.ask('initialize', { capabilities: { elicitation: {} } });
+  g = start(entry, dir, { GITLY_HOME: join(tmp, 'home-a') }, m => { seen.push(m); return { action: typeof answer === 'function' ? answer() : answer }; }); await g.ask('initialize', { capabilities: { elicitation: {} } });
   r = await g.tool('gitly_write', { op: 'discard', args: { ...args, confirm: true } }); assert.ok(r.bad); assert.match(r.t, /did not agree/); assert.ok(existsSync(lost)); assert.equal(seen[0].method, 'elicitation/create'); assert.match(seen[0].params.message, /lost\.txt/);
   assert.ok(!(await g.tool('gitly_write', { op: 'stage', args })).bad); assert.equal(seen.length, 1); await g.tool('gitly_write', { op: 'unstage', args });
+  const conflict = join(tmp, 'conflict'), c = (...a) => sh(conflict, ...a), f = join(conflict, 'f'); mkdirSync(conflict); c('init', '-q', '-b', 'main'); for (const [k, v] of [['user.name', 'T'], ['user.email', 't@e.x'], ['commit.gpgsign', 'false'], ['core.autocrlf', 'false']]) c('config', k, v);
+  writeFileSync(f, 'a\n'); c('add', '-A'); c('commit', '-qm', 'a'); c('switch', '-qc', 'x'); writeFileSync(f, 'x\n'); c('commit', '-qam', 'x'); c('switch', '-q', 'main'); writeFileSync(f, 'm\n'); c('commit', '-qam', 'm'); assert.throws(() => c('merge', 'x')); writeFileSync(f, 'fixed by hand\n');
+  r = await g.tool('gitly_write', { op: 'abort', args: { repo: conflict } }); assert.ok(r.bad); assert.match(seen[1].params.message, /Abort the merge/); assert.equal(readFileSync(f, 'utf8'), 'fixed by hand\n');
+  put('stash.txt', 'one'); await repo.act('stash', { message: 'one' }); answer = () => { put('stash.txt', 'two'); sh(dir, 'stash', 'push', '-u', '-m', 'two'); return 'accept'; };
+  r = await g.tool('gitly_write', { op: 'stashDrop', args: { repo: dir, index: 0 } }); assert.ok(r.bad); assert.match(r.t, /changed while/); assert.equal((await state()).stashes.length, 2); await repo.act('stashDrop', { index: 0 }); await repo.act('stashDrop', { index: 0 }); put('lost.txt', 'x');
   answer = 'accept'; assert.ok(!(await g.tool('gitly_write', { op: 'discard', args })).bad); assert.ok(!existsSync(lost)); g.stop();
 });
 test('answers for the model come in portions', async () => {

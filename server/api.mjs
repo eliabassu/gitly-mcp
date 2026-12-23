@@ -65,8 +65,9 @@ export async function brief(op, a = {}) {
 
 /** What an action would destroy for good, in words, or null when it can be taken back. */
 export async function loses(op, a = {}) {
-  if (!['discard', 'stashDrop'].includes(op) && !(op === 'branchDelete' && a.force)) return null;
-  const repo = await target(a), s = await repo.snapshot(), at = ` in ${repo.root}`;
+  if (!['discard', 'stashDrop', 'abort'].includes(op) && !(op === 'branchDelete' && a.force)) return null;
+  const repo = await target(a); repo.cache = null; const s = await repo.snapshot(), at = ` in ${repo.root}`;
+  if (op === 'abort') return s.doing ? `Abort the ${s.doing}${at}. Conflicts that were already fixed are lost` : null;
   if (op === 'branchDelete') return `Delete the branch "${a.name}" with all commits that are not merged${at}`;
   if (op === 'stashDrop') { const t = s.stashes[Math.floor(+a.index) || 0]; if (!t) throw new GitError('There is no such stash.'); return `Delete the stash "${t.text}"${at}`; }
   const by = new Map(s.changes.map(c => [c.path, c])), l = (Array.isArray(a.paths) ? a.paths : []).filter(p => by.has(p)); if (!l.length) throw new GitError('None of those files has changes.');

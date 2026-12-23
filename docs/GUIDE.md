@@ -34,7 +34,7 @@ Typing only `/gitly:setup` does not run it. The names use the name the server wa
 - **Branches:** switch, create, merge, rename and delete them in Branches.
 - **Go back:** open a commit in History to revert it, check it out or start a branch there.
 - **Ask Claude:** "What changed today?", "Commit this", "Show me the file that changed most". Claude works on the repo that is open, and the answer names the repo it changed.
-- **Things that cannot be undone:** before Claude discards changes, deletes a stash or force-deletes a branch, Gitly asks you, or makes Claude ask you.
+- **Things that cannot be undone:** before Claude discards changes, aborts a merge, deletes a stash or force-deletes a branch, Gitly asks you, or makes Claude ask you.
 
 ## Updates
 
