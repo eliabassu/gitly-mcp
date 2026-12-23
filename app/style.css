@@ -71,7 +71,6 @@ label.tick{display:flex;align-items:center;gap:8px}
 .code span{padding:0 14px 0 6px}.code .p{background:#2fd07a33}.code .m{background:#ff5a4f33}.code .h{background:var(--soft);color:var(--dim)}
 .code .by{flex:none;width:210px;overflow:hidden;text-overflow:ellipsis;border:0;border-radius:0;background:none;text-align:left;font:500 13px/1.55 Barlow,sans-serif;min-height:0;padding:0 8px;color:var(--dim)}
 .set{padding:14px;display:grid;gap:18px}.set fieldset{border:0;padding:0;margin:0;display:grid;gap:10px}.set legend{font:400 22px Bangers,Impact,sans-serif;padding:0 0 8px}
-.themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}.themes button{padding:0;overflow:hidden;display:grid;text-align:left}.themes i{display:flex;height:34px}.themes i b{flex:1}.themes span{padding:5px 9px}
 .cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px 18px}.opt{display:flex;align-items:center;gap:10px;justify-content:space-between;min-height:40px}.opt>input,.opt>select{width:130px}.opt>input[type=checkbox]{width:20px}
 input[type=color]{width:52px;padding:2px;min-height:36px;height:36px;flex:none;cursor:pointer}.pal{display:flex;flex-wrap:wrap;gap:6px}
 
@@ -93,15 +92,27 @@ dialog{color:var(--text);padding:20px;width:min(430px,calc(100vw - 32px))}dialog
 }
 
 /* city styles: :where keeps these as easy to override as the rules above */
-:where([data-style=trees]) .box{border-width:2px;border-radius:18px;box-shadow:0 6px 0 var(--ink)}
+:where([data-ui=trees]) .box{border-width:2px;border-radius:18px;box-shadow:0 6px 0 var(--ink)}
 :where([data-style=trees]) #sky{background:radial-gradient(60% 50% at 62% 40%,color-mix(in srgb,var(--sky),var(--lit) 24%),transparent),radial-gradient(40% 40% at 90% 90%,color-mix(in srgb,var(--sky),#8a5cff 30%),transparent)}
-:where([data-style=neon]) .box{border-width:1px;border-color:var(--accent);border-radius:2px;box-shadow:0 0 18px color-mix(in srgb,var(--accent) 45%,transparent)}
-:where([data-style=neon]) :is(h1,h2,.title,#play,.set legend){font-family:var(--mono);font-weight:700;letter-spacing:0}
-:where([data-style=neon]) #repo{font-size:24px}
+:where([data-ui=neon]) .box{border-width:1px;border-color:var(--accent);border-radius:2px;box-shadow:0 0 18px color-mix(in srgb,var(--accent) 45%,transparent)}
+:where([data-ui=neon]) :is(h1,h2,.title,#play,.set legend){font-family:var(--mono);font-weight:700;letter-spacing:0}
+:where([data-ui=neon]) #repo{font-size:24px}
 :where([data-style=neon]) #sky{background:linear-gradient(transparent 45%,color-mix(in srgb,var(--sky),var(--accent) 26%)),repeating-linear-gradient(90deg,transparent 0 58px,color-mix(in srgb,var(--signal) 9%,transparent) 58px 60px),repeating-linear-gradient(transparent 0 58px,color-mix(in srgb,var(--signal) 9%,transparent) 58px 60px)}
-:where([data-style=office]) .box{border-width:1px;border-color:color-mix(in srgb,var(--line) 30%,var(--panel));border-radius:12px;box-shadow:0 8px 28px #1b2b3a24}
-:where([data-style=office]) :is(button,input,textarea,select){border-width:1px;border-radius:8px}
-:where([data-style=office]) :is(h1,h2,.title,#play,.set legend,.tag){font-family:Barlow,system-ui,sans-serif;font-weight:600;letter-spacing:0}
-:where([data-style=office]) #repo{font-size:25px}:where([data-style=office]) .tag{font-size:14px;line-height:1.6;border-radius:6px}
-:where([data-style=office]) #tabs{border-block-width:1px}:where([data-style=office]) #sky{background:radial-gradient(70% 60% at 60% 45%,#fff,transparent)}
+:where([data-ui=office]) .box{border-width:1px;border-color:color-mix(in srgb,var(--line) 30%,var(--panel));border-radius:12px;box-shadow:0 8px 28px #1b2b3a24}
+:where([data-ui=office]) :is(button,input,textarea,select){border-width:1px;border-radius:8px}
+:where([data-ui=office]) :is(h1,h2,.title,#play,.set legend,.tag){font-family:Barlow,system-ui,sans-serif;font-weight:600;letter-spacing:0}
+:where([data-ui=office]) #repo{font-size:25px}:where([data-ui=office]) .tag{font-size:14px;line-height:1.6;border-radius:6px}
+:where([data-ui=office]) #tabs{border-block-width:1px}:where([data-style=office]) #sky{background:radial-gradient(70% 60% at 60% 45%,#fff,transparent)}
 .tag.npc{font:600 12px/1.35 var(--mono);opacity:.92}
+
+/* themes: the bar over the city and the Customize panel */
+#looks{position:fixed;left:420px;right:20px;top:14px;margin:0 auto;width:fit-content;display:flex;align-items:center;gap:10px;padding:6px;z-index:4}.nopanel #looks{left:20px}body:has(#drawer:not([hidden])) #looks{display:none}
+#swatches{display:flex;gap:6px;overflow-x:auto;padding:4px;scrollbar-width:none}
+#swatches button{flex:none;width:52px;min-height:36px;padding:0;background-size:cover;background-position:center}
+#swatches [aria-pressed=true],.cards [aria-pressed=true]{outline:3px solid var(--accent);outline-offset:1px}
+#custom{flex:none;min-height:44px;padding-inline:18px;font-size:16px}
+#drawer.studio{width:min(430px,calc(100vw - 440px))}
+.parts{position:sticky;top:0;z-index:1;display:flex;background:var(--panel);border-bottom:2px solid var(--line);overflow-x:auto}.parts button{flex:1 0 auto;border:0;border-radius:0;min-height:44px;padding:4px 8px}.parts [aria-selected=true]{background:var(--line);color:var(--panel)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.cards button{padding:0;overflow:hidden;display:grid;text-align:left}.cards i{display:block;aspect-ratio:5/3;background-size:cover}.cards span{padding:7px 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:1080px){#drawer.studio{left:auto}}
+@media(max-width:820px){#looks,.nopanel #looks{left:8px;right:96px;margin:0;width:auto;max-width:max-content}#swatches{flex:1}#drawer.studio{left:8px;width:auto;top:42vh}}

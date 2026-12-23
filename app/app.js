@@ -60,15 +60,21 @@ const THEMES = {
   Office: { sky: '#e6ebee', rays: '#eef2f4', dots: '#d3dbe0', ink: '#4a5863', panel: '#ffffff', accent: '#2563c9', lit: '#ffe9b0', main: '#4d5b67', ground: '#ffffff', signal: '#2563c9', folders: ['#3b78c4', '#4f9d84', '#d98a4b', '#8a78b8', '#c96a6a', '#6b8794'], style: 'office', halftone: false, sunburst: false, outline: .35 },
 };
 // What a theme sets besides its colours.
-const LOOK = { style: 'city', halftone: true, sunburst: true, outline: 1 };
-const CHOICES = { style: [['city', 'City'], ['trees', 'Village in the trees'], ['neon', 'Cyberpunk'], ['office', 'Office']], npcs: [['off', 'Nobody'], ['random', 'Random people'], ...SNAP ? [] : [['vars', 'Code variables']]] };
-const BASE = { theme: 'Comic', ...THEMES.Comic, ...LOOK, npcs: 'random', npcCount: 30, trains: true, height: 1, heightBy: 'size', labels: true, spin: true, signals: true, maxFiles: 900, maxCommits: 200, maxBranches: 10, autoFetch: 0 };
+const LOOK = { style: 'city', folk: 'match', cars: 'match', ui: 'match', halftone: true, sunburst: true, outline: 1 };
+const KINDS = [['city', 'City'], ['trees', 'Village in the trees'], ['neon', 'Cyberpunk'], ['office', 'Office']], SAME = ['match', 'Same as the city'];
+const CHOICES = { style: KINDS, folk: [SAME, ['city', 'Townspeople'], ['trees', 'Forest people'], ['neon', 'Punks'], ['office', 'Office workers']], cars: [SAME, ['city', 'Trams'], ['trees', 'Leaf boats'], ['neon', 'Neon pods'], ['office', 'Monorail']], ui: [SAME, ['city', 'Comic'], ['trees', 'Soft'], ['neon', 'Terminal'], ['office', 'Clean']], npcs: [['off', 'Nobody'], ['random', 'Random people'], ...SNAP ? [] : [['vars', 'Code variables']]] };
+const BASE = { theme: 'Comic', ...THEMES.Comic, ...LOOK, npcs: 'random', npcCount: 30, npcSize: 1, mine: [], trains: true, height: 1, heightBy: 'size', labels: true, spin: true, signals: true, maxFiles: 900, maxCommits: 200, maxBranches: 10, autoFetch: 0 };
+const COLOURS = Object.keys(THEMES.Comic), MAX_MINE = 20;
+/** Only the parts that make up a theme. */
+const lookOf = s => Object.fromEntries([...COLOURS, ...Object.keys(LOOK)].map(k => [k, s[k]]));
 const HEX = /^#[0-9a-f]{6}$/i; let S = { ...BASE };
-const clean = s => { const o = { ...BASE, ...s }; for (const k in THEMES.Comic) if (k === 'folders') { o[k] = (Array.isArray(o[k]) ? o[k] : []).filter(c => HEX.test(c)).slice(0, 16); if (!o[k].length) o[k] = BASE[k]; } else if (!HEX.test(o[k])) o[k] = BASE[k]; for (const k in CHOICES) if (!CHOICES[k].some(c => c[0] === o[k])) o[k] = BASE[k]; for (const k in BASE) if (typeof BASE[k] === 'number') o[k] = Number.isFinite(+o[k]) ? +o[k] : BASE[k]; return o; };
+const tidy = s => { const o = { ...BASE, ...s }; for (const k in THEMES.Comic) if (k === 'folders') { o[k] = (Array.isArray(o[k]) ? o[k] : []).filter(c => HEX.test(c)).slice(0, 16); if (!o[k].length) o[k] = BASE[k]; } else if (!HEX.test(o[k])) o[k] = BASE[k]; for (const k in CHOICES) if (!CHOICES[k].some(c => c[0] === o[k])) o[k] = BASE[k]; for (const k in BASE) if (typeof BASE[k] === 'boolean') o[k] = !!o[k]; else if (typeof BASE[k] === 'number') o[k] = Number.isFinite(+o[k]) ? +o[k] : BASE[k]; return o; };
+const title = t => String(t ?? '').trim().slice(0, 30) || 'My theme';
+const clean = s => { const o = tidy(s); o.mine = (Array.isArray(o.mine) ? o.mine : []).slice(0, MAX_MINE).map(m => ({ name: title(m?.name), ...lookOf(tidy(m)) })); return o; };
 function paint() {
   const d = document.documentElement.style, dark = lum(S.panel) < .45, b = document.body.classList;
   for (const [k, v] of Object.entries({ sky: S.sky, rays: S.rays, dots: S.dots, lit: S.lit, signal: S.signal, ink: S.ink, panel: S.panel, accent: S.accent, on: onColor(S.accent), text: dark ? '#f7f5ff' : '#17120f', line: dark ? '#aeb4e0' : S.ink })) d.setProperty('--' + k, v);
-  document.body.dataset.style = S.style; d.colorScheme = dark ? 'dark' : 'light'; b.toggle('dark', dark); b.toggle('rays', S.sunburst); b.toggle('halftone', S.halftone);
+  document.body.dataset.style = S.style; document.body.dataset.ui = S.ui === 'match' ? S.style : S.ui; d.colorScheme = dark ? 'dark' : 'light'; b.toggle('dark', dark); b.toggle('rays', S.sunburst); b.toggle('halftone', S.halftone); drawLooks();
 }
 let saveT; const set = (patch, reload) => { S = clean({ ...S, ...patch }); paint(); clearTimeout(saveT); saveT = setTimeout(async () => { city.settings(S); if (call) { await write('settings', { settings: S }).catch(fail); if (reload) loadCity().catch(fail); } }, 250); };
 
@@ -248,8 +254,8 @@ function vFiles() {
 
 /* ---------- drawer: diffs, files, commits, settings ---------- */
 let dn = 0;
-const insets = () => { const w = innerWidth; city.inset(w > 820 && !document.body.classList.contains('nopanel') ? 404 : 0, w > 1300 && drawer ? $('drawer').offsetWidth + 30 : 0); };
-function openDrawer(title, acts, again, live) { drawer = { again, live }; $('drawer').hidden = false; q('h2', $('drawer')).textContent = title; q('h2', $('drawer')).title = title; q('.acts').replaceChildren(...acts); insets(); return ++dn; }
+const insets = () => { const w = innerWidth; city.inset(w > 820 && !document.body.classList.contains('nopanel') ? 404 : 0, (w > 1300 || w > 1080 && drawer?.studio) && drawer ? $('drawer').offsetWidth + 30 : 0); };
+function openDrawer(title, acts, again, live) { drawer = { again, live }; $('drawer').hidden = false; $('drawer').classList.remove('studio'); q('h2', $('drawer')).textContent = title; q('h2', $('drawer')).title = title; q('.acts').replaceChildren(...acts); insets(); return ++dn; }
 function closeDrawer() { drawer = null; dn++; $('drawer').hidden = true; $('view').replaceChildren(); insets(); }
 q('.x').onclick = () => { closeDrawer(); picked = null; city.focus(null); render(); };
 const put = (n, ...k) => { if (n === dn) { const t = $('view').scrollTop; $('view').replaceChildren(...k); $('view').scrollTop = t; } };
@@ -299,20 +305,74 @@ async function openCommit(hash) {
   } catch (e) { put(n, note(e.message)); }
 }
 
+/* ---------- themes: the bar over the city and the Customize panel ---------- */
+/** A small picture of a look: its city style in its colours. */
+function picture(c) {
+  const [a, b, d, e] = [0, 1, 2, 3].map(i => c.folders[i % c.folders.length]), box = (x, y, w, h, f, more = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" ${more}/>`, line = `stroke="${c.ink}" stroke-width="1.5"`, base = `<ellipse cx="60" cy="58" rx="48" ry="9" fill="${c.ground}" ${line}/>`;
+  const art = {
+    city: () => base + [[24, 26, a], [43, 14, b], [62, 22, d], [81, 32, e]].map(([x, y, f]) => box(x, y, 15, 56 - y, f, line) + box(x + 3, y + 5, 3, 4, c.lit) + box(x + 9, y + 5, 3, 4, c.ink) + box(x + 3, y + 13, 3, 4, c.ink)).join(''),
+    trees: () => box(53, 58, 14, 14, '#7b5233') + `<circle cx="16" cy="36" r="13" fill="#2f8f5b"/><circle cx="104" cy="32" r="15" fill="#3fae62"/><circle cx="24" cy="60" r="9" fill="#58b84f"/><circle cx="96" cy="61" r="10" fill="#1f7a63"/>` + base + [[36, 34, a], [58, 24, b], [80, 38, d]].map(([x, y, f]) => box(x - 6, y + 6, 12, 50 - y, f) + `<path d="M${x - 11} ${y + 8}L${x} ${y - 6}L${x + 11} ${y + 8}Z" fill="#7b5233" ${line}/>` + box(x - 2, y + 11, 4, 5, c.lit)).join(''),
+    neon: () => base + [[22, 24, a], [42, 8, b], [62, 18, d], [82, 30, e]].map(([x, y, f]) => box(x, y, 15, 56 - y, c.ink, `stroke="${f}" stroke-width="2"`) + box(x + 4, y + 5, 3, 3, f) + box(x + 9, y + 11, 3, 3, c.lit) + box(x + 4, y + 17, 3, 3, f)).join(''),
+    office: () => base + [[22, 28, a], [44, 14, b], [68, 24, d]].map(([x, y, f]) => box(x, y, 20, 56 - y, '#ffffff', line) + [6, 13, 20].filter(o => y + o < 48).map(o => box(x + 1, y + o, 18, 3, '#9fc0dc')).join('') + box(x, 52, 20, 4, f)).join(''),
+  }[c.style || 'city']();
+  return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 72" preserveAspectRatio="xMidYMid slice"><rect width="120" height="72" fill="${c.sky}"/>${art}<rect x="0" y="68" width="120" height="4" fill="${c.accent}"/></svg>`)}")`;
+}
+const presets = () => [...Object.entries(THEMES).map(([name, c]) => ({ name, look: { ...LOOK, ...c } })), ...S.mine.map((m, i) => ({ name: m.name, look: lookOf(m), i }))];
+const isOn = p => COLOURS.concat(Object.keys(LOOK)).every(k => String(S[k]) === String(p.look[k]));
+const undo = [];
+/** Puts on a whole look. Undo brings the one before back. */
+function wear(look, name) { undo.push({ ...lookOf(S), theme: S.theme }); if (undo.length > 30) undo.shift(); set({ ...look, theme: name }); if (drawer?.studio) openCustomize(); }
+let shownLooks = '';
+function drawLooks() {
+  const l = presets(), key = JSON.stringify([S.mine, l.map(isOn)]); if (key === shownLooks) return; shownLooks = key;
+  const was = document.activeElement?.closest?.('#swatches') ? [...$('swatches').children].indexOf(document.activeElement) : -1;
+  $('swatches').replaceChildren(...l.map(p => { const b = btn('', () => wear(p.look, p.name), '', { ariaLabel: p.name, title: p.name, ariaPressed: String(isOn(p)) }); b.style.backgroundImage = picture(p.look); return b; })); if (was >= 0) $('swatches').children[was]?.focus();
+}
+const tick = (k, t) => el('label', { class: 'opt' }, t, el('input', { type: 'checkbox', id: 'set-' + k, checked: S[k], onchange: e => set({ [k]: e.target.checked }) }));
+const num = (k, t, min, max, step, load) => el('label', { class: 'opt' }, t, el('input', { type: load ? 'number' : 'range', id: 'set-' + k, min, max, step, value: S[k], [load ? 'onchange' : 'oninput']: e => { const v = Math.min(max, Math.max(min, +e.target.value || min)); if (load) e.target.value = v; set({ [k]: v }, load); } }));
+const color = (k, t) => el('label', { class: 'opt' }, t, el('input', { type: 'color', id: 'set-' + k, value: S[k], oninput: e => set({ [k]: e.target.value, theme: 'Custom' }) }));
+const choose = (k, t) => el('label', { class: 'opt' }, t, el('select', { id: 'set-' + k, onchange: e => { set({ [k]: e.target.value }); meet().catch(fail); } }, ...CHOICES[k].map(([v, t]) => el('option', { value: v, textContent: t, selected: S[k] === v }))));
+const group = (t, ...k) => el('fieldset', {}, el('legend', { textContent: t }), ...k), cols = (...k) => el('div', { class: 'cols' }, ...k);
+const cards = (l, on, pick) => el('div', { class: 'cards' }, l.map(p => { const b = btn('', () => pick(p), '', { ariaPressed: String(on(p)) }), i = el('i'); i.style.backgroundImage = picture(p.look); b.append(i, el('span', { textContent: p.name })); return b; }));
+
+/* A theme as text, to pass on to someone else. */
+const pack = (name, look) => 'gitly-theme:' + btoa(unescape(encodeURIComponent(JSON.stringify({ name, ...look }))));
+const unpack = t => { try { const o = JSON.parse(decodeURIComponent(escape(atob(t.trim().replace(/^gitly-theme:/, ''))))); if (!o || !HEX.test(o.sky)) throw 0; return { name: title(o.name), look: lookOf(tidy(o)) }; } catch { throw new Error('That is not a Gitly theme.'); } };
+const keep = async (name, look) => { const others = S.mine.filter(m => m.name !== name); if (others.length >= MAX_MINE) throw new Error(`You can keep ${MAX_MINE} themes. Delete one first.`); undo.push({ ...lookOf(S), theme: S.theme }); set({ ...look, theme: name, mine: [...others, { name, ...look }] }); openCustomize(); };
+const saveTheme = async () => { const n = await ask('Save this look', 'It gets its own place in the theme bar.', { input: 'Name of your theme', value: S.theme === 'Custom' || THEMES[S.theme] ? '' : S.theme, yes: 'Save' }); if (n) await keep(title(n), lookOf(S)); };
+const pasteTheme = async () => { const t = await ask('Add a theme', 'Paste the text of a theme that someone copied for you.', { input: 'gitly-theme:…', yes: 'Add' }); if (t) { const p = unpack(t); await keep(p.name, p.look); } };
+const copyTheme = async () => { const t = pack(S.theme, lookOf(S)); try { await navigator.clipboard.writeText(t); toast('Theme copied. Others can add it with "Add from text".'); } catch { await ask('Copy this text', 'Select it and copy it.', { input: 'Theme', value: t }); } };
+/** Mixes parts of different themes. Colours stay together, so everything remains readable. */
+function surprise() {
+  const any = l => l[Math.floor(Math.random() * l.length)], c = any(Object.values(THEMES).filter(t => t.sky !== S.sky)), k = () => any(KINDS)[0], rays = Math.random() < .5;
+  wear({ ...LOOK, ...Object.fromEntries(COLOURS.map(x => [x, c[x]])), folders: [...c.folders].sort(() => Math.random() - .5), style: k(), folk: k(), cars: k(), ui: k(), sunburst: rays, halftone: rays, outline: any([.4, .7, 1]) }, 'Custom');
+}
+
+let part = 'Themes';
+$('custom').onclick = () => drawer?.studio ? q('.x').click() : openCustomize();
+function openCustomize() {
+  const back = btn('Undo', () => { const u = undo.pop(); if (u) { set(u); openCustomize(); } }, '', { disabled: !undo.length });
+  const n = openDrawer('Customize', [btn('Surprise me', surprise, 'hot'), back]); drawer.studio = true; $('drawer').classList.add('studio'); insets();
+  const pal = el('div', { class: 'pal' }), drawPal = () => pal.replaceChildren(...S.folders.map((c, i) => el('input', { type: 'color', value: c, ariaLabel: `Folder colour ${i + 1}`, oninput: e => { const f = [...S.folders]; f[i] = e.target.value; set({ folders: f, theme: 'Custom' }); } })), S.folders.length < 16 ? btn('Add', () => { set({ folders: [...S.folders, '#ff7a1a'], theme: 'Custom' }); drawPal(); }) : '', S.folders.length > 1 ? btn('Remove last', () => { set({ folders: S.folders.slice(0, -1), theme: 'Custom' }); drawPal(); }) : ''); drawPal();
+  const custom = p => ({ ...lookOf(S), ...p }), kinds = KINDS.map(([v, name]) => ({ name, v, look: custom({ style: v }) }));
+  const PARTS = {
+    Themes: () => [cards(presets(), isOn, p => wear(p.look, p.name)),
+      group('Your own', el('p', { class: 'msg', textContent: 'Change anything in the other tabs, then save the result as your own theme.' }), el('div', { class: 'row wrap' }, btn('Save this look', () => saveTheme().catch(fail), 'hot'), btn('Copy as text', () => copyTheme().catch(fail)), btn('Add from text', () => pasteTheme().catch(fail))),
+        ...S.mine.map((m, i) => el('div', { class: 'opt' }, el('span', { textContent: m.name }), btn('Delete', async () => { if (await ask('Delete this theme?', m.name, { yes: 'Delete' })) { set({ mine: S.mine.filter((_, j) => j !== i) }); openCustomize(); } }, '', { ariaLabel: 'Delete ' + m.name }))))],
+    City: () => [cards(kinds, p => S.style === p.v, p => wear(p.look, 'Custom')), group('Details', cols(num('height', 'Building height', .4, 2, .1), num('outline', 'Outline thickness', 0, 2.5, .1), tick('labels', 'Labels'), tick('sunburst', 'Sunburst'), tick('halftone', 'Halftone dots'), tick('spin', 'Slow rotation'), tick('signals', 'Random signals')))],
+    People: () => [group('People', cols(choose('npcs', 'Who lives here'), choose('folk', 'Characters'), num('npcCount', 'How many', 1, 120, 1), num('npcSize', 'Size', .6, 2, .1))), group('Trains', cols(tick('trains', 'Trains'), choose('cars', 'Kind of train')))],
+    Colours: () => [group('Background', cols(color('sky', 'Background'), color('rays', 'Sunburst'), color('dots', 'Dots'))), group('City', cols(color('ground', 'District ground'), color('lit', 'Lights'), color('main', 'Current branch'), color('signal', 'Signals'), color('ink', 'Outlines'))), group('Folders and other branches', pal)],
+    Panels: () => [group('Panels and buttons', cols(choose('ui', 'Style'), color('panel', 'Panels'), color('accent', 'Buttons')))],
+  };
+  put(n, el('div', { class: 'parts', role: 'tablist' }, Object.keys(PARTS).map(p => btn(p, () => { part = p; openCustomize(); $('view').scrollTop = 0; $('part-' + p).focus(); }, '', { id: 'part-' + p, role: 'tab', ariaSelected: String(p === part) }))), el('div', { class: 'set' }, ...PARTS[part]()));
+}
+
 $('gear').onclick = () => openSettings();
 function openSettings() {
-  const n = openDrawer('Settings', [btn('Reset all', async () => { if (await ask('Reset all settings?', 'Colours and options go back to the defaults.', { yes: 'Reset' })) { set({ ...BASE }, true); openSettings(); } })]);
-  const color = (k, t) => el('label', { class: 'opt' }, t, el('input', { type: 'color', id: 'set-' + k, value: S[k], oninput: e => set({ [k]: e.target.value, theme: 'Custom' }) }));
-  const tick = (k, t) => el('label', { class: 'opt' }, t, el('input', { type: 'checkbox', id: 'set-' + k, checked: S[k], onchange: e => set({ [k]: e.target.checked }) }));
-  const num = (k, t, min, max, step, load) => el('label', { class: 'opt' }, t, el('input', { type: load ? 'number' : 'range', id: 'set-' + k, min, max, step, value: S[k], [load ? 'onchange' : 'oninput']: e => { const v = Math.min(max, Math.max(min, +e.target.value || min)); if (load) e.target.value = v; set({ [k]: v }, load); } }));
-  const choose = (k, t) => el('label', { class: 'opt' }, t, el('select', { id: 'set-' + k, onchange: e => { set({ [k]: e.target.value }); meet(); } }, ...CHOICES[k].map(([v, t]) => el('option', { value: v, textContent: t, selected: S[k] === v }))));
-  const group = (t, ...k) => el('fieldset', {}, el('legend', { textContent: t }), ...k);
-  const pal = el('div', { class: 'pal' }), drawPal = () => pal.replaceChildren(...S.folders.map((c, i) => el('input', { type: 'color', value: c, ariaLabel: `Folder colour ${i + 1}`, oninput: e => { const f = [...S.folders]; f[i] = e.target.value; set({ folders: f, theme: 'Custom' }); } })), S.folders.length < 16 ? btn('Add', () => { set({ folders: [...S.folders, '#ff7a1a'], theme: 'Custom' }); drawPal(); }) : '', S.folders.length > 1 ? btn('Remove last', () => { set({ folders: S.folders.slice(0, -1), theme: 'Custom' }); drawPal(); }) : ''); drawPal();
+  const n = openDrawer('Settings', [btn('Reset all', async () => { if (await ask('Reset all settings?', 'Colours and options go back to the defaults. Your own themes stay.', { yes: 'Reset' })) { set({ ...BASE, mine: S.mine }, true); openSettings(); } })]);
   put(n, el('div', { class: 'set' },
-    group('Themes', el('div', { class: 'themes' }, ...Object.entries(THEMES).map(([t, c]) => btn('', () => { set({ ...LOOK, ...c, theme: t }); openSettings(); }, '', { ariaPressed: String(S.theme === t), style: S.theme === t ? 'outline:3px solid var(--accent)' : '' })).map((b, i) => { const [t, c] = Object.entries(THEMES)[i]; b.append(el('i', {}, ...[c.sky, c.panel, c.accent, ...c.folders.slice(0, 3)].map(x => el('b', { style: 'background:' + x }))), el('span', { textContent: t })); return b; }))),
-    group('Colours', el('div', { class: 'cols' }, color('sky', 'Background'), color('rays', 'Sunburst'), color('dots', 'Background dots'), color('ink', 'Outlines'), color('panel', 'Panels'), color('accent', 'Buttons'), color('main', 'Current branch'), color('ground', 'District ground'), color('lit', 'Lit windows'), color('signal', 'Signals')), el('div', {}, 'Folders and other branches', pal)),
-    group('City', el('div', { class: 'cols' }, choose('style', 'Style'), el('label', { class: 'opt' }, 'Taller means', el('select', { id: 'set-heightBy', onchange: e => set({ heightBy: e.target.value }) }, ...[['size', 'Bigger file'], ['changes', 'More commits']].map(([v, t]) => el('option', { value: v, textContent: t, selected: S.heightBy === v })))), num('height', 'Building height', .4, 2, .1), num('outline', 'Outline thickness', 0, 2.5, .1), tick('labels', 'Labels'), tick('halftone', 'Halftone dots'), tick('sunburst', 'Sunburst'), tick('spin', 'Slow rotation'), tick('signals', 'Random signals'))),
-    group('People', el('div', { class: 'cols' }, choose('npcs', 'Who lives here'), num('npcCount', 'How many', 1, 120, 1), tick('trains', 'Trains'))),
+    group('Looks', el('div', { class: 'row wrap' }, btn('Customize', openCustomize, 'hot'))),
+    group('Buildings', el('label', { class: 'opt' }, 'Taller means', el('select', { id: 'set-heightBy', onchange: e => set({ heightBy: e.target.value }) }, ...[['size', 'Bigger file'], ['changes', 'More commits']].map(([v, t]) => el('option', { value: v, textContent: t, selected: S.heightBy === v }))))),
     ...SNAP ? [] : [group('How much to show', el('div', { class: 'cols' }, num('maxFiles', 'Files', 50, 3000, 50, true), num('maxCommits', 'Commits', 10, 1000, 10, true), num('maxBranches', 'Branches', 1, 40, 1, true))),
     group('Updates', el('p', { class: 'msg', textContent: 'Changes on this computer show up within seconds. Repos opened by link check the remote every minute.' }), el('label', { class: 'opt' }, 'Fetch local repos automatically', el('select', { id: 'set-autoFetch', onchange: e => set({ autoFetch: +e.target.value }) }, ...[[0, 'Off'], [1, 'Every minute'], [5, 'Every 5 minutes'], [15, 'Every 15 minutes']].map(([v, t]) => el('option', { value: v, textContent: t, selected: +S.autoFetch === v })))))]));
 }
@@ -323,7 +383,7 @@ const togglePanel = () => { document.body.classList.toggle('nopanel'); insets();
 addEventListener('keydown', e => {
   if ($('ask').open) return; if (e.key === 'Escape') { if (!$('start').hidden) { if (repo) $('startx').click(); } else if (drawer) q('.x').click(); else city.reset(); return; }
   if (e.target.closest('input,textarea,select,button') || e.ctrlKey || e.metaKey || e.altKey || !$('start').hidden) return;
-  if (e.key === ' ') { e.preventDefault(); city.play(); } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { const h = city.step(e.key === 'ArrowRight' ? 1 : -1); if (h) openCommit(h); } else if (e.key === 'p') togglePanel();
+  if (e.key === ' ') { e.preventDefault(); city.play(); } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { const h = city.step(e.key === 'ArrowRight' ? 1 : -1); if (h) openCommit(h); } else if (e.key === 'p') togglePanel(); else if (e.key === 'c') $('custom').click();
 });
 if (innerWidth <= 820) document.body.classList.add('nopanel');
 const SETUP = 'This page shows the repos on your computer through the Gitly server.\n\n1. Install gitly.mcpb in the Claude desktop app (Settings, Extensions).\n2. Open this page in the Claude desktop app and allow Gitly when asked.';

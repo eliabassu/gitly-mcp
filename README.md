@@ -91,7 +91,7 @@ A *repo* is a project folder with its history, often on GitHub. Tell Claude whic
 - Drag to turn it, scroll to zoom.
 - Click a building to see which commits changed that file.
 - Press **Play** to watch the project grow.
-- Open **Settings** to change the colours.
+- Pick a theme in the bar at the top, or press **Customize** to change everything.
 
 **Good to know**
 
@@ -190,13 +190,20 @@ Search commits, follow the branch graph and open a commit to see its files. From
 
 ### Make it yours
 
-There are eight themes, and you can change every colour, the building height and how much is shown.
+The bar over the city shows eight themes. One click changes everything: colours, buildings, people, trains and panels. **Comic**, **Midnight**, **Blueprint**, **Candy** and **Newsprint** show the city. **Treetops** is a village of huts in giant trees, **Cyberpunk** has dark towers with neon edges, and **Office** is white and clean.
 
-Three themes also change the city itself. **Treetops** is a village of huts in giant trees, **Cyberpunk** has dark towers with neon edges, and **Office** is white and clean. You can combine any city style with any colours under Settings, City.
+Press **Customize** (or the C key) to mix your own:
 
-Small people walk around the districts and take trains along the connections. They look different in each style. Under Settings, People you choose how many there are, or turn them off. With **Code variables** they are named after variables and functions in your files, and a click on one opens its file. That option needs the full git client, because the skill's page holds no file contents.
+- **Themes:** save your look under a name, copy it as text for a friend, or add one that a friend copied for you. **Surprise me** mixes a new look, and **Undo** brings the last one back.
+- **City:** any city style with any colours, building height, outlines and background effects.
+- **People:** who lives in the city, how many, how big, and which trains they take. With **Code variables** they are named after variables and functions in your files, and a click on one opens its file. That option needs the full git client, because the skill's page holds no file contents.
+- **Colours** and **Panels:** every colour, and the style of the panels and buttons.
 
-![The Settings panel with themes and all colours](docs/images/settings.jpg)
+![The Customize panel with all themes, next to a treetop village](docs/images/settings.jpg)
+
+![The Cyberpunk theme: dark towers with neon edges, and people on trains](docs/images/cyberpunk.jpg)
+
+![The Office theme: white buildings with glass bands](docs/images/office.jpg)
 
 ![The same city in the dark Midnight theme, with the Branches tab open](docs/images/midnight.jpg)
 
