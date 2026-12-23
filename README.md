@@ -190,9 +190,13 @@ Search commits, follow the branch graph and open a commit to see its files. From
 
 ### Make it yours
 
-There are five themes, and you can change every colour, the building height and how much is shown.
+There are eight themes, and you can change every colour, the building height and how much is shown.
 
-![The Settings panel with the five themes and all colours](docs/images/settings.jpg)
+Three themes also change the city itself. **Treetops** is a village of huts in giant trees, **Cyberpunk** has dark towers with neon edges, and **Office** is white and clean. You can combine any city style with any colours under Settings, City.
+
+Small people walk around the districts and take trains along the connections. They look different in each style. Under Settings, People you choose how many there are, or turn them off. With **Code variables** they are named after variables and functions in your files, and a click on one opens its file. That option needs the full git client, because the skill's page holds no file contents.
+
+![The Settings panel with themes and all colours](docs/images/settings.jpg)
 
 ![The same city in the dark Midnight theme, with the Branches tab open](docs/images/midnight.jpg)
 
