@@ -160,6 +160,6 @@ test('MCP over stdio', async () => {
   const ask = (method, params) => new Promise(r => { wait.set(++id, r); p.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n'); });
   const i = await ask('initialize', { protocolVersion: '2025-06-18', capabilities: { extensions: { 'io.modelcontextprotocol/ui': { mimeTypes: ['text/html;profile=mcp-app'] } } }, clientInfo: { name: 't', version: '1' } }); assert.equal(i.result.serverInfo.name, 'gitly');
   assert.equal((await ask('tools/list')).result.tools.length, 5); const o = await ask('tools/call', { name: 'gitly_open', arguments: { target: dir } }); assert.equal(o.result.structuredContent.repo, dir);
-  const r = await ask('resources/read', { uri: 'ui://gitly/city.html' }); assert.match(r.result.contents[0].text, /"mode":"app"/); const e = await ask('tools/call', { name: 'gitly_read', arguments: { op: 'nope' } }); assert.equal(e.result.isError, true);
+  const r = await ask('resources/read', { uri: 'ui://gitly/city.html' }); assert.match(r.result.contents[0].text, /"mode":"app"/); assert.doesNotMatch(r.result.contents[0].text, /<form/); const e = await ask('tools/call', { name: 'gitly_read', arguments: { op: 'nope' } }); assert.equal(e.result.isError, true);
   const s = await ask('tools/call', { name: 'gitly_show', arguments: { commit: 'HEAD' } }); assert.ok(!s.result.isError); assert.equal((await ask('nope')).error.code, -32601); p.kill();
 });
