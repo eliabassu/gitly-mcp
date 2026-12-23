@@ -25,7 +25,7 @@ Typing only `/gitly:setup` does not run it. The names use the name the server wa
 - The ring rail holds the commits. Each branch has its own colour.
 - A marker over a building means the file has changes that are not committed.
 - Drag to turn, scroll to zoom, shift-drag to move. Click anything for details.
-- Space plays the history, the arrow keys step through commits, P hides the panel and Escape resets the view.
+- Space plays the history, the arrow keys step through commits, P hides the panel, C opens Customize and Escape resets the view.
 
 ## Everyday work
 

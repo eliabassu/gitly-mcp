@@ -20,7 +20,7 @@ function makeCity({ canvas, tags, say, onSelect, onTime }) {
     neon: { look: 2, wood: '#3a2a5c', skin: ['#e8c0a8', '#6b4a78'], rim: 1.4, tall: 1.05 },
     office: { look: 3, wood: '#a9764b', skin: ['#ffd9b8', '#7a4a2e'], rim: 1.4, tall: 1.05 },
   };
-  const style = () => STYLES[S.style] ? S.style : 'city';
+  const style = () => STYLES[S.style] ? S.style : 'city', kindFor = k => STYLES[S[k]] ? S[k] : style(); // folk and cars follow the city unless they are set
 
   /* ---- comic shader: flat tones, halftone shadow, windows, ink outline ---- */
   const U = { dpr: { value: 1 }, line: { value: .3 }, ink: { value: new THREE.Color() }, lit: { value: new THREE.Color() }, fade: { value: new THREE.Color() }, dots: { value: 1 }, look: { value: 0 }, wood: { value: new THREE.Color() }, skinA: { value: new THREE.Color() }, skinB: { value: new THREE.Color() } };
@@ -210,9 +210,9 @@ void main(){ vec3 n=normalize(vN),c=vC; float d=dot(n,normalize(vec3(.55,.75,.36
     for (const s of strands) tube(s.curve, .8 * SC, s.color, Math.min(900, s.pts.length * 9));
 
     /* scenery around the districts */
-    const deco = [], put = (k, items) => { if (!items.length) return; const m = inst(shapes[k](), items.length); m.items = items; items.forEach((o, i) => { m.tint(i, o.c); m.inf(i, 0, 0, 0, 0); }); deco.push(m); };
+    const any = l => l[Math.floor(rnd() * l.length)], deco = [], put = (k, items) => { if (!items.length) return; const m = inst(shapes[k](), items.length); m.items = items; items.forEach((o, i) => { m.tint(i, o.c); m.inf(i, 0, 0, 0, 0); }); deco.push(m); };
     if (shapes.a) {
-      const A = [], B = [], GREEN = ST === 'office' ? ['#5fa777', '#4c9468'] : ['#2f8f5b', '#3fae62', '#1f7a63', '#58b84f'], any = l => l[Math.floor(rnd() * l.length)];
+      const A = [], B = [], GREEN = ST === 'office' ? ['#5fa777', '#4c9468'] : ['#2f8f5b', '#3fae62', '#1f7a63', '#58b84f'];
       for (const n of plats) {
         const around = (l, k, off, f) => { const a0 = rnd() * 6; for (let i = 0; i < k; i++) { const a = a0 + (i + rnd() * .5) / k * Math.PI * 2, d = n.r + off + rnd() * .6; l.push({ n, x: Math.cos(a) * d, z: Math.sin(a) * d, ...f() }); } };
         if (ST === 'trees') { around(A, Math.min(5, 2 + Math.floor(n.r / 6)), 4, () => { const h = 17 + rnd() * 7; return { y: -12, w: h * .46, h, c: any(GREEN) }; }); around(B, Math.min(22, Math.round(n.r * 1.5) + 3), .6, () => { const h = 3.6 + rnd() * 2.4; return { y: -h - .9, w: h * 1.35, h, c: any(GREEN) }; }); }
@@ -238,10 +238,10 @@ void main(){ vec3 n=normalize(vN),c=vC; float d=dot(n,normalize(vec3(.55,.75,.36
     const cast = S.npcs === 'vars' && crew.length ? crew : null, homes = plats.length ? plats : [root], seats = trains.filter(t => !t.n).flatMap(t => [[t, 0], [t, 3]]);
     for (let i = 0; i < how; i++) {
       const who = cast && cast[i % cast.length], f = who && D.files.find(f => f.p === who.path); if (cast && i >= cast.length) break;
-      const p = { name: who ? who.name : NAMES[ST][Math.floor(rnd() * NAMES[ST].length)], file: f, seed: rnd(), n: f ? f.dir : homes[Math.floor(rnd() * homes.length)], a: rnd() * 6.28, to: 0, mode: 'idle', until: rnd() * 6, jump: -9, pos: V(0, 0, 0), q: new THREE.Quaternion(), show: 0 };
+      const p = { name: who ? who.name : any(NAMES[kindFor('folk')]), file: f, seed: rnd(), n: f ? f.dir : homes[Math.floor(rnd() * homes.length)], a: rnd() * 6.28, to: 0, mode: 'idle', until: rnd() * 6, jump: -9, pos: V(0, 0, 0), q: new THREE.Quaternion(), show: 0 };
       p.speed = 3 + p.seed * 2.5; if (!f && seats.length && i % 4 === 3) { const [t, j] = seats.shift(); p.mode = 'ride'; p.train = t; p.seat = j; p.t0 = -9; p.fixed = true; t.seats[j] = p; } folk.push(p);
     }
-    const npcs = inst(shapes.npc(), folk.length), cars = inst(shapes.train(), trains.length * 2); folk.forEach((p, i) => npcs.tint(i, p.file ? p.file.dir.color : PAL[Math.floor(rnd() * PAL.length)])); trains.forEach((t, i) => { cars.tint(i * 2, t.color); cars.tint(i * 2 + 1, t.color); });
+    const npcs = inst(SHAPES[kindFor('folk')].npc(), folk.length), cars = inst(SHAPES[kindFor('cars')].train(), trains.length * 2); folk.forEach((p, i) => npcs.tint(i, p.file ? p.file.dir.color : PAL[Math.floor(rnd() * PAL.length)])); trains.forEach((t, i) => { cars.tint(i * 2, t.color); cars.tint(i * 2 + 1, t.color); });
 
     /* labels */
     const mk = (txt, cls, col) => { const e = document.createElement('div'); e.className = 'tag ' + cls; e.textContent = txt; if (col) { e.style.background = col; e.style.color = onColor(col); } tags.append(e); els.push(e); return e; };
@@ -287,7 +287,7 @@ void main(){ vec3 n=normalize(vN),c=vC; float d=dot(n,normalize(vec3(.55,.75,.36
   function life(dt) {
     const f = hs ? .6 : 0, k = C.K, L = 2.6 * k;
     C.trains.forEach((t, i) => { runTrain(t); t.cars.forEach((c, j) => { const s = t.on ? 1 : 0; C.cars.pose(i * 2 + j, c.pos, c.q, 2.5 * k * s, 2.4 * k * Math.max(s, .001), L * s * .97); C.cars.inf(i * 2 + j, 0, 0, f, 0); }); }); C.cars.sync();
-    const z = 3.3 * k * STYLES[style()].tall; C.folk.forEach((p, i) => { runPerson(p, dt); const hop = now - p.jump < .6 ? Math.sin((now - p.jump) / .6 * Math.PI) * 2.5 : 0, s = z * p.show; p.pos.y += hop; C.npcs.pose(i, p.pos, p.q, s, Math.max(s, .001), s); C.npcs.inf(i, p.seed, 0, f, 0); }); C.npcs.sync();
+    const z = 3.3 * k * STYLES[kindFor('folk')].tall * (+S.npcSize || 1); C.folk.forEach((p, i) => { runPerson(p, dt); const hop = now - p.jump < .6 ? Math.sin((now - p.jump) / .6 * Math.PI) * 2.5 : 0, s = z * p.show; p.pos.y += hop; C.npcs.pose(i, p.pos, p.q, s, Math.max(s, .001), s); C.npcs.inf(i, p.seed, 0, f, 0); }); C.npcs.sync();
     for (const m of C.deco) { m.items.forEach((o, i) => { const g = o.n.g < .02 ? 0 : o.n.g; m.put(i, o.n.pos.x + o.x * g, o.n.pos.y + (o.flat ? o.y - o.h * g / 2 : o.y), o.n.pos.z + o.z * g, o.w * g, Math.max(.001, o.h * g), o.w * g); m.inf(i, 0, 0, f, 0); }); m.sync(); }
   }
 
@@ -354,7 +354,7 @@ void main(){ vec3 n=normalize(vN),c=vC; float d=dot(n,normalize(vec3(.55,.75,.36
   /* ---- frame ---- */
   const proj = v => { v.project(cam); return [(v.x + 1) * W / 2, (1 - v.y) * H / 2, v.z]; };
   function drawLabels() {
-    const L = inset.l, E = W - inset.r, used = [[0, H - 92, W, H]];
+    const L = inset.l, E = W - inset.r, used = [[0, H - 92, W, H], [0, 0, W, 72]]; // the bottom bar and the theme bar
     if (saying !== null) { const [x, y] = proj(C.D.commits[saying].pos.clone().add(V(0, 5, 0))), w = say.offsetWidth, h = say.offsetHeight, X = Math.max(L + 8, Math.min(E - w - 8, x - 28)), Y = Math.max(10, Math.min(H - h - 110, y - h - 16)); say.style.transform = `translate(${X}px,${Y}px)`; used.push([X, Y, X + w, Y + h]); }
     for (const l of C.labels) {
       let b, ok = false; if (S.labels !== false) { const [x, y, z] = proj(l.p()); l.w = l.w || l.e.offsetWidth;
@@ -397,7 +397,7 @@ void main(){ vec3 n=normalize(vN),c=vC; float d=dot(n,normalize(vec3(.55,.75,.36
   document.fonts?.ready.then(() => C?.labels.forEach(l => l.w = 0));
   new ResizeObserver(size).observe(canvas.parentElement);
 
-  const colors = () => { U.ink.value.set(S.ink); U.lit.value.set(S.lit); U.fade.value.set(S.sky).lerp(new THREE.Color('#ffffff'), .25); U.dots.value = S.halftone === false ? 0 : 1; const t = STYLES[style()]; U.look.value = t.look; U.wood.value.set(t.wood); U.skinA.value.set(t.skin[0]); U.skinB.value.set(t.skin[1]); };
+  const colors = () => { U.ink.value.set(S.ink); U.lit.value.set(S.lit); U.fade.value.set(S.sky).lerp(new THREE.Color('#ffffff'), .25); U.dots.value = S.halftone === false ? 0 : 1; const t = STYLES[style()]; U.look.value = t.look; U.wood.value.set(t.wood); const f = STYLES[kindFor('folk')]; U.skinA.value.set(f.skin[0]); U.skinB.value.set(f.skin[1]); };
   return {
     /** Shows new data. fresh = another repo, so the camera starts over. */
     load(data, { fresh } = {}) {
