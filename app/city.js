@@ -131,13 +131,13 @@ void main(){ vec3 n=normalize(vN),c=vC; float d=dot(n,normalize(vec3(.55,.75,.36
     root.color = (ST === 'trees' || ST === 'neon' ? S.main : S.panel) || '#ffffff'; for (const n of dirs) n.color = n.color || n.parent.color;
 
     /* buildings, tallest in the middle */
-    const CELL = 5.2, tall = +S.height || 1;
+    const wide = Math.min(2.5, Math.max(1, +S.platform || 1)), big = 1 + (wide - 1) * .7, CELL = 5.2 * big, tall = (+S.height || 1) * big; // what stands on a platform grows with it
     for (const n of dirs) {
       const spots = [], m = Math.ceil(Math.sqrt(n.files.length)) + 2; for (let x = -m; x <= m; x++) for (let z = -m; z <= m; z++) spots.push([x * CELL, z * CELL]);
       spots.sort((a, b) => Math.hypot(...a) - Math.hypot(...b)); n.r = 2.6; n.pos = V(0, 0, 0);
       for (const f of n.files) { f.kind = kindOf(f.p); const raw = S.heightBy === 'changes' ? 2.5 + 4.6 * Math.log2(1 + f.c.length) : 2.5 + 2.5 * Math.log2(1 + f.z / 500); f.h = Math.min(f.kind === 'box' || S.heightBy === 'changes' ? raw : raw * .55, 34) * tall; }
-      n.files.sort((a, b) => b.h - a.h).forEach((f, i) => { f.w = (f.kind === 'house' ? 3.7 : 3.1 + rnd() * .7) * (ST === 'trees' ? 1.25 : 1); f.x = spots[i][0]; f.y = spots[i][1]; });
-      if (n.files.length) n.r = n.files.reduce((s, f) => Math.max(s, Math.hypot(f.x, f.y)), 0) + 3.6;
+      n.files.sort((a, b) => b.h - a.h).forEach((f, i) => { f.w = (f.kind === 'house' ? 3.7 : 3.1 + rnd() * .7) * (ST === 'trees' ? 1.25 : 1) * big; f.x = spots[i][0]; f.y = spots[i][1]; });
+      if (n.files.length) n.r = n.files.reduce((s, f) => Math.max(s, Math.hypot(f.x, f.y)), 0) + 3.6 * big; n.core = n.r; if (n.files.length) n.r = n.r * (1 + (wide - 1) * .4) + (wide - 1) * 4; // people walk between core and r
     }
     /* every folder keeps to its own wedge, so districts cannot overlap */
     const GAP = 11, need = n => n.need = Math.max(2 * n.r + GAP, n.kids.reduce((s, k) => s + need(k), 0)); need(root);
@@ -223,7 +223,7 @@ void main(){ vec3 n=normalize(vN),c=vC; float d=dot(n,normalize(vec3(.55,.75,.36
     }
 
     /* people and the trains that take them along the connections */
-    const K = Math.min(1.6, Math.sqrt(SC)), how = S.npcs === 'off' ? 0 : Math.max(0, Math.min(120, Math.round(S.npcCount ?? 30))), trains = [], folk = [];
+    const K = Math.min(1.6, Math.sqrt(SC)) * Math.sqrt(big), how = S.npcs === 'off' ? 0 : Math.max(0, Math.min(120, Math.round(S.npcCount ?? 30))), trains = [], folk = [];
     const turn = (d, q) => q.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(d.z, 0, -d.x).normalize(), V(0, 1, 0), V(d.x, 0, d.z).normalize()));
     const line = (curve, from, to, lift, color, n) => {
       let a = 0, b = 1; const P = [], far = (p, q) => !q || Math.hypot(p.x - q.pos.x, p.z - q.pos.z) > q.r + RIM + 1.5 * K; for (let i = 0; i <= 60; i++) P.push(curve.getPointAt(i / 60));
@@ -232,13 +232,13 @@ void main(){ vec3 n=normalize(vN),c=vC; float d=dot(n,normalize(vec3(.55,.75,.36
     };
     if (S.trains !== false) {
       for (const n of dirs) if (n.parent) line(n.curve, n.parent, n, Math.min(.6 + Math.sqrt(n.all) * .09, 1.8) * Math.sqrt(SC), n.color, n);
-      const big = Math.min(5.8 * SC, Math.max(RING * step * .72, 1.5 * SC)) / 2; strands.slice(0, 6).forEach((s, k) => line(s.curve, null, k ? null : root, big, s.color));
+      const lift = Math.min(5.8 * SC, Math.max(RING * step * .72, 1.5 * SC)) / 2; strands.slice(0, 6).forEach((s, k) => line(s.curve, null, k ? null : root, lift, s.color));
     }
     for (const n of dirs) n.stops = trains.filter(t => t.n && (t.from === n || t.to === n));
     const cast = S.npcs === 'vars' && crew.length ? crew : null, homes = plats.length ? plats : [root], seats = trains.filter(t => !t.n).flatMap(t => [[t, 0], [t, 3]]);
     for (let i = 0; i < how; i++) {
       const who = cast && cast[i % cast.length], f = who && D.files.find(f => f.p === who.path); if (cast && i >= cast.length) break;
-      const p = { name: who ? who.name : any(NAMES[kindFor('folk')]), file: f, seed: rnd(), n: f ? f.dir : homes[Math.floor(rnd() * homes.length)], a: rnd() * 6.28, to: 0, mode: 'idle', until: rnd() * 6, jump: -9, pos: V(0, 0, 0), q: new THREE.Quaternion(), show: 0 };
+      const p = { name: who ? who.name : any(NAMES[kindFor('folk')]), file: f, seed: rnd(), lane: rnd(), n: f ? f.dir : homes[Math.floor(rnd() * homes.length)], a: rnd() * 6.28, to: 0, mode: 'idle', until: rnd() * 6, jump: -9, pos: V(0, 0, 0), q: new THREE.Quaternion(), show: 0 };
       p.speed = 3 + p.seed * 2.5; if (!f && seats.length && i % 4 === 3) { const [t, j] = seats.shift(); p.mode = 'ride'; p.train = t; p.seat = j; p.t0 = -9; p.fixed = true; t.seats[j] = p; } folk.push(p);
     }
     const npcs = inst(SHAPES[kindFor('folk')].npc(), folk.length), cars = inst(SHAPES[kindFor('cars')].train(), trains.length * 2); folk.forEach((p, i) => npcs.tint(i, p.file ? p.file.dir.color : PAL[Math.floor(rnd() * PAL.length)])); trains.forEach((t, i) => { cars.tint(i * 2, t.color); cars.tint(i * 2 + 1, t.color); });
@@ -258,7 +258,7 @@ void main(){ vec3 n=normalize(vN),c=vC; float d=dot(n,normalize(vec3(.55,.75,.36
 
   /* ---- people and trains ---- */
   let crew = [], DWELL = 2.6;
-  const spot = (p, a = p.a, o = p.pos) => { const n = p.n, r = n.files.length ? n.r + C.RIM - .9 : 0; return o.set(n.pos.x + Math.cos(a) * r, n.pos.y + (n.files.length ? 0 : 2.6), n.pos.z + Math.sin(a) * r); };
+  const spot = (p, a = p.a, o = p.pos) => { const n = p.n, r = n.files.length ? n.r + C.RIM - .9 - p.lane * Math.max(0, n.r - n.core) * .8 : 0; return o.set(n.pos.x + Math.cos(a) * r, n.pos.y + (n.files.length ? 0 : 2.6), n.pos.z + Math.sin(a) * r); };
   const door = (n, t) => { const p = t.curve.getPointAt(t.from === n ? t.a : t.b); return Math.atan2(p.z - n.pos.z, p.x - n.pos.x); };
   /** Trains go back and forth and wait at both ends. */
   function runTrain(t) {
