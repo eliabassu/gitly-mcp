@@ -1,0 +1,16 @@
+{
+  "manifest_version": "0.3",
+  "name": "gitly",
+  "display_name": "gitly",
+  "version": "1.0.0",
+  "description": "Your git repo as a 3D neural city, with a full git client around it.",
+  "author": { "name": "Elia Bassu", "url": "https://github.com/eliabassu" },
+  "server": { "type": "node", "entry_point": "server/index.mjs", "mcp_config": { "command": "node", "args": ["${__dirname}/server/index.mjs"], "env": {} } },
+  "tools": [
+    { "name": "gitly_open", "description": "Open a folder or repo link as a 3D city" },
+    { "name": "gitly_show", "description": "Point the camera at a file or commit" },
+    { "name": "gitly_read", "description": "Read git data" },
+    { "name": "gitly_write", "description": "Run git actions" }
+  ],
+  "compatibility": { "platforms": ["win32", "darwin", "linux"], "runtimes": { "node": ">=18" } }
+}

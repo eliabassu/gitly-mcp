@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Gitly</title>
+<meta name="claude:search" content="Gitly is a git client drawn as a 3D comic-style neural city. Folders are floating districts, files are buildings and commits run on a ring rail. Browse history, branches, changes and diffs, commit, push and customize the colours. It reads repos through the Gitly server on the viewer's own computer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Barlow:wght@500;600;700&family=JetBrains+Mono:wght@400;700&display=swap">
+<style>
+/*STYLE*/
+</style></head><body>
+<div id="stage"><div id="sky"></div><canvas id="c" aria-label="3D city of the repo"></canvas>
+  <div id="tags"><div id="say" class="box" hidden><span></span><small></small></div></div></div>
+
+<aside id="side" class="box" aria-label="Git">
+  <header>
+    <button id="repo" class="title" title="Switch repo"><span>Gitly</span></button>
+    <button id="gear" class="ghost" aria-label="Settings">Settings</button>
+  </header>
+  <div id="sync">
+    <button id="branch" title="Switch branch"><span></span></button>
+    <div class="row"><button data-act="fetch">Fetch</button><button data-act="pull">Pull</button><button data-act="push">Push</button></div>
+  </div>
+  <div id="doing" hidden></div>
+  <nav id="tabs" role="tablist">
+    <button role="tab" id="tab-changes" data-tab="changes">Changes</button><button role="tab" id="tab-history" data-tab="history">History</button><button role="tab" id="tab-branches" data-tab="branches">Branches</button><button role="tab" id="tab-files" data-tab="files">Files</button>
+  </nav>
+  <div id="body" role="tabpanel"></div>
+</aside>
+<button id="grip" class="box" aria-label="Hide or show the panel">Panel</button>
+
+<section id="drawer" class="box" hidden aria-label="Details"><header><h2></h2><div class="acts"></div><button class="ghost x" aria-label="Close">×</button></header><div id="view"></div></section>
+
+<div id="bar" class="box"><button id="play" class="hot">Play</button><input id="t" type="range" min="1" value="1" step="1" aria-label="Commit in history"><span id="when"></span><button id="full" class="ghost" hidden>Full screen</button></div>
+
+<div id="start" hidden><div class="box"><h1>Gitly</h1><p id="hint"></p><form id="openform"><input id="target" placeholder="C:\Projects\my-repo or https://github.com/owner/repo" aria-label="Folder or repo link" autocomplete="off"><button class="hot">Open</button></form><div id="recent"></div><button id="startx" class="ghost" hidden>Cancel</button></div></div>
+<dialog id="ask" class="box"><form method="dialog"><h2></h2><p></p><input id="askin" autocomplete="off"><div class="row"><button value="no" formnovalidate>Cancel</button><button value="yes" class="hot"></button></div></form></dialog>
+<div id="toast" class="box" role="status" hidden></div>
+
+<script>/*BOOT*/</script>
+<script>/*THREE*/</script>
+<script>/*CITY*/</script>
+<script>/*APP*/</script>
+</body></html>
