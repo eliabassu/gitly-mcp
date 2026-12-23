@@ -1,5 +1,6 @@
 ---
 name: gitly
+license: MIT
 description: Turns any git repo into an interactive artifact that shows it as a 3D comic-style city, where folders are districts, files are buildings and commits run on a rail, with history, branches and files to browse. Use for /gitly, when the user gives a repo link, folder or ZIP and wants to see, visualize, map or explore the repo, its files, branches or history, or when they ask for a repo city.
 ---
 

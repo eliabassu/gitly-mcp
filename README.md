@@ -277,3 +277,7 @@ Auto-update looks for tags like `v1.2.3`. Set the same version in `package.json`
 ## Credits
 
 [three.js](https://threejs.org) is included under the MIT licence.
+
+## Licence
+
+[MIT](LICENSE). Use it, change it and share it as you like, as long as the licence text stays with it.
