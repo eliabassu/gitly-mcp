@@ -1,4 +1,5 @@
 dist
 *.mcpb
+*.zip
 node_modules
 .vs

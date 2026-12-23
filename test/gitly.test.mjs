@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { after, test } from 'node:test';
+import { Script } from 'node:vm';
 
 const tmp = realpathSync.native(mkdtempSync(join(tmpdir(), 'gitly-'))), entry = join(dirname(fileURLToPath(import.meta.url)), '..', 'server', 'index.mjs');
 process.env.GITLY_HOME = join(tmp, 'home');
@@ -19,6 +20,25 @@ const ODD = `src/über uns [x]${process.platform === 'win32' ? '' : '*'}.txt`; /
 const { repo } = await openRepo(dir), state = () => { repo.cache = null; return repo.snapshot(); }, paths = s => s.changes.map(c => c.x + c.y + ' ' + c.path);
 after(() => setTimeout(() => process.exit(), 50));
 
+test('the skill has up-to-date copies and pages that parse', async () => {
+  const { skillFiles } = await import('../server/build-page.mjs'), { page } = await import('../server/page.mjs'), root = join(dirname(entry), '..');
+  for (const [f, t] of Object.entries(skillFiles())) assert.ok(readFileSync(join(root, f), 'utf8').replace(/\r\n/g, '\n') === t, f + ' is out of date, run: npm run build:page');
+  for (const p of [page('web'), skillFiles()['plugin/skills/gitly/assets/template.html']]) for (const [, js] of p.matchAll(/<script>([\s\S]*?)<\/script>/g)) new Script(js);
+});
+test('the skill turns a repo, or a folder without Git, into a page', async () => {
+  const script = join(dirname(entry), '..', 'plugin', 'skills', 'gitly', 'scripts', 'gitly.mjs'), r = join(tmp, 'skill repo'), g = (...a) => sh(r, ...a), out = join(tmp, 'city.html');
+  const make = (...a) => { const log = execFileSync(process.execPath, [script, ...a, '--out', out], { encoding: 'utf8', stdio: 'pipe' }), t = readFileSync(out, 'utf8'), m = /window\.GITLY=(.*);<\/script>/.exec(t); return { log, t, d: JSON.parse(m[1]).data }; };
+  mkdirSync(join(r, 'src'), { recursive: true }); g('init', '-q', '-b', 'main'); for (const [k, v] of [['user.name', 'Ann'], ['user.email', 'ann@secret.example'], ['commit.gpgsign', 'false'], ['core.autocrlf', 'false']]) g('config', k, v);
+  writeFileSync(join(r, 'src', 'a.js'), 'TOP_SECRET\n'); g('add', '-A'); g('commit', '-qm', 'one </script><b>'); g('mv', 'src/a.js', 'src/b.js'); writeFileSync(join(r, 'c.txt'), '1\n2\n'); g('add', '-A'); g('commit', '-qm', 'two\n\nCo-Authored-By: Bob <bob@secret.example>');
+  g('switch', '-qc', 'side', 'HEAD~1'); writeFileSync(join(r, 'd.txt'), 'x\n'); g('add', '-A'); g('commit', '-qm', 'three'); g('switch', '-q', 'main'); g('merge', '-q', '--no-edit', 'side'); writeFileSync(join(r, 'private-notes.txt'), 'x'); writeFileSync(join(r, 'c.txt'), 'edit');
+  const before = g('status', '--porcelain'), { t, d } = make(r); assert.equal(g('status', '--porcelain'), before);
+  assert.deepEqual(d.files, ['c.txt', 'd.txt', 'src/b.js']); assert.equal(d.log.length, 4); assert.equal(d.state.branch, 'main'); assert.deepEqual(d.state.branches.map(b => b.name).sort(), ['main', 'side']);
+  const c = s => { const x = d.log.find(l => l.s.startsWith(s)); return d.commits[x.h.slice(0, 10)]; };
+  assert.deepEqual(c('two').files.map(f => [f.st, f.path, f.from, f.add]), [['A', 'c.txt', undefined, 2], ['R', 'src/b.js', 'src/a.js', 1]]); assert.equal(c('two').message, 'two\n\nCo-Authored-By: Bob'); assert.deepEqual(c('Merge').files.map(f => f.path), ['d.txt']); assert.equal(c('one').files[0].st, 'A');
+  for (const s of ['secret.example', 'TOP_SECRET', 'private-notes', 'one </script>', tmp, tmp.replaceAll('\\', '\\\\')]) assert.ok(!t.includes(s), s); assert.deepEqual(d.state.changes.map(x => x.path), ['c.txt']);
+  const plain = join(tmp, 'plain'); mkdirSync(plain); writeFileSync(join(plain, 'x.txt'), 'x'); const p = make(plain); assert.match(p.log, /no Git history/); assert.deepEqual(p.d.files, ['x.txt']); assert.ok(!existsSync(join(plain, '.git')));
+  assert.throws(() => make(join(tmp, 'missing')), /There is no folder/);
+});
 test('a repo without commits works', async () => {
   put('a.txt', 'one\n'); let s = await state(); assert.equal(s.head, null); assert.deepEqual(paths(s), ['.? a.txt']);
   assert.equal((await repo.city()).files.length, 1); assert.deepEqual((await repo.log()).commits, []);
