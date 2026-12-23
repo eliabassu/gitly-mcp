@@ -34,12 +34,13 @@ Typing only `/gitly:setup` does not run it. The names use the name the server wa
 - **Branches:** switch, create, merge, rename and delete them in Branches.
 - **Go back:** open a commit in History to revert it, check it out or start a branch there.
 - **Ask Claude:** "What changed today?", "Commit this", "Show me the file that changed most". Claude works on the repo that is open, and the answer names the repo it changed.
+- **Things that cannot be undone:** before Claude discards changes, deletes a stash or force-deletes a branch, Gitly asks you, or makes Claude ask you.
 
 ## Updates
 
 Auto-update is off until you turn it on. When it is on, Gitly asks GitHub for a new release once a day at most.
 
-- **Installed from a git clone:** a new release is installed by itself and used after the next restart of Claude. If the folder has changes of its own or is not on `main`, it is left alone.
+- **Installed from a git clone:** a new release is installed by itself and used after the next restart of Claude. If the folder has changes of its own or is not on `main`, it is left alone. This runs code from the Gitly repo on your computer, so only turn it on if you trust that repo.
 - **Installed from `gitly.mcpb`:** Gitly tells you when there is a new version. Download it and install it over the old one.
 
 This only updates Gitly. To fetch your own repos automatically, use Settings, Updates in the Gitly view.

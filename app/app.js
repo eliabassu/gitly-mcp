@@ -92,7 +92,7 @@ let opening = 0;
 async function openRepo(target) {
   const me = ++opening; $('hint').textContent = 'Opening…';
   try {
-    let r; for (;;) { r = await call('read', 'open', { target }); if (me !== opening) return; if (!r.cloning) break; $('start').hidden = false; $('hint').textContent = `Downloading ${r.cloning}\n${r.progress}`; await new Promise(x => setTimeout(x, 1200)); if (me !== opening) return; }
+    let r; for (;;) { r = await call('read', 'open', { target }); if (me !== opening) return; if (r.clone) { await call('write', 'clone', { target }); if (me !== opening) return; continue; } if (!r.cloning) break; $('start').hidden = false; $('hint').textContent = `Downloading ${r.cloning}\n${r.progress}`; await new Promise(x => setTimeout(x, 1200)); if (me !== opening) return; }
     epoch++; repo = r.repo; state = null; cityRev = null; Object.assign(hist, { commits: [], q: '', ref: '', path: '' }); fileFilter = ''; fileList = null; message = ''; amend = false; picked = null; closeDrawer(); $('start').hidden = true; await refresh(true);
   } catch (e) { if (me !== opening) return; showStart(e.message); }
 }
@@ -288,7 +288,7 @@ if (innerWidth <= 820) document.body.classList.add('nopanel');
 const SETUP = 'This page shows the repos on your computer through the Gitly server.\n\n1. Install gitly.mcpb in the Claude desktop app (Settings, Extensions).\n2. Open this page in the Claude desktop app and allow Gitly when asked.';
 async function start() {
   paint(); insets(); city.settings(S);
-  try { call = await links[MODE](); const h = await call('read', 'hello', {}); S = clean(h.settings); paint(); city.settings(S); focusN = h.focus || 0; if (opening) return; if (h.repo) await openRepo(h.repo); else await showStart(); }
+  try { const link = await links[MODE](); call = (kind, op, args) => link(kind, op, { ...args, view: true }); const h = await call('read', 'hello', {}); S = clean(h.settings); paint(); city.settings(S); focusN = h.focus || 0; if (opening) return; if (h.repo) await openRepo(h.repo); else await showStart(); }
   catch (e) { $('start').hidden = false; $('hint').textContent = MODE === 'page' && (e.offline || !call) ? SETUP : e.message; $('openform').hidden = true; if (!q('#again')) $('recent').append(btn('Try again', () => { $('openform').hidden = false; $('recent').replaceChildren(); start(); }, 'hot', { id: 'again' })); return; }
   if (!start.on) { start.on = true; poll(); }
 }
