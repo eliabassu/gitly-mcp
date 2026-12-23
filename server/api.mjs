@@ -11,6 +11,7 @@ const save = () => { mkdirSync(HOME, { recursive: true }); writeFileSync(FILE, J
 let current = null, focus = { n: 0 };
 export const setFocus = f => { focus = { ...f, n: focus.n + 1 }; };
 
+export const isNew = () => !config.recent.length;
 export async function open(target) {
   const r = await openRepo(target);
   if (r.cloning) return r;

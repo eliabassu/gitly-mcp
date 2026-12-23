@@ -1,7 +1,7 @@
 // node --test   (uses throwaway repos in the temp folder, never yours)
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -68,6 +68,44 @@ test('the local page needs the secret', async () => {
   assert.equal((await fetch(u.origin)).status, 403); assert.equal((await api({})).status, 403); assert.equal((await api({ 'x-gitly': t })).status, 200); const html = await (await fetch(url)).text(); assert.ok(html.includes(t) && !html.includes('/*APP*/'));
   const { request } = await import('node:http'); const code = await new Promise(r => request({ host: '127.0.0.1', port: u.port, path: '/?t=' + t, headers: { host: 'evil.example' } }, x => r(x.statusCode)).end()); assert.equal(code, 403);
 });
+/** A Gitly process to talk to. */
+function start(file, cwd, env = {}) {
+  const p = spawn(process.execPath, [file], { cwd, env: { ...process.env, GITLY_PORT: '0', ...env } }), wait = new Map(); let buf = '', id = 0;
+  p.stdout.on('data', d => { buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { const m = JSON.parse(buf.slice(0, i)); buf = buf.slice(i + 1); wait.get(m.id)?.(m); } });
+  const ask = (method, params) => new Promise(r => { wait.set(++id, r); p.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n'); });
+  return { ask, help: async a => (await ask('tools/call', { name: 'gitly_help', arguments: a })).result.content[0].text, stop: () => p.kill() };
+}
+test('setup, docs and commands', async () => {
+  const none = join(tmp, 'none'), cfg = join(tmp, 'gitconfig'); mkdirSync(none); writeFileSync(cfg, '');
+  const g = start(entry, none, { GITLY_HOME: join(tmp, 'home-new'), GIT_CONFIG_GLOBAL: cfg, GIT_CONFIG_NOSYSTEM: '1', GITLY_REPO: '' });
+  let s = await g.help({ topic: 'setup' }); assert.match(s, /1\. \[done\]/); assert.match(s, /2\. \[to do\][^]*git config --global user\.name/); assert.match(s, /3\. \[to do\]/); assert.match(s, /4\. \[to do\]/);
+  const o = await g.ask('initialize', { capabilities: { extensions: { 'io.modelcontextprotocol/ui': {} } } }); assert.ok(o.result.capabilities.prompts);
+  const open = async () => (await g.ask('tools/call', { name: 'gitly_open', arguments: { target: dir } })).result.content[0].text; assert.match(await open(), /first repo opened/); assert.doesNotMatch(await open(), /first repo opened/);
+  s = await g.help({ topic: 'setup' }); assert.match(s, /2\. \[done\]/); assert.match(s, /3\. \[done\]/); assert.ok(!s.includes('t@e.x'));
+  assert.match(await g.help({ topic: 'docs' }), /# Gitly guide/); assert.match(await g.help({ topic: 'nope' }), /Use setup/);
+  assert.deepEqual((await g.ask('prompts/list')).result.prompts.map(p => p.name), ['setup', 'docs', 'auto-update']);
+  const get = async (name, args) => (await g.ask('prompts/get', { name, arguments: args })).result.messages[0].content.text;
+  assert.match(await get('setup'), /Gitly .* setup/); assert.match(await get('docs', { question: 'why?' }), /why\?/); assert.match(await get('auto-update', { mode: 'on' }), /set "on"/); assert.equal((await g.ask('prompts/get', { name: 'x' })).error.code, -32602); g.stop();
+});
+test('auto-update', async () => {
+  const root = join(dirname(entry), '..'), rel = join(tmp, 'rel'), copy = join(tmp, 'copy'), clone = join(tmp, 'clone'), version = d => JSON.parse(readFileSync(join(d, 'package.json'), 'utf8')).version;
+  assert.equal(version(root), JSON.parse(readFileSync(join(root, 'manifest.json'), 'utf8')).version);
+  for (const d of [rel, copy]) for (const f of ['server', 'app', 'docs', 'package.json']) cpSync(join(root, f), join(d, f), { recursive: true });
+  sh(rel, 'init', '-q', '-b', 'main'); for (const [k, v] of [['user.name', 'T'], ['user.email', 't@e.x'], ['commit.gpgsign', 'false'], ['tag.gpgsign', 'false'], ['core.autocrlf', 'false']]) sh(rel, 'config', k, v);
+  sh(rel, 'add', '-A'); sh(rel, 'commit', '-qm', 'now'); sh(tmp, 'clone', '-q', '-c', 'core.autocrlf=false', rel, clone);
+  const env = { GITLY_SOURCE: rel, GITLY_HOME: join(tmp, 'home-up') }, on = d => start(join(d, 'server', 'index.mjs'), dir, env); let g = on(clone);
+  assert.match(await g.help({ topic: 'auto-update' }), /is off/); assert.match(await g.help({ topic: 'auto-update', set: 'check' }), /No release/);
+  for (const v of ['9.9.0', '9.10.0']) { writeFileSync(join(rel, 'package.json'), JSON.stringify({ name: 'gitly', version: v, type: 'module' })); sh(rel, 'commit', '-qam', v); sh(rel, 'tag', 'v' + v); }
+  sh(rel, 'commit', '-q', '--allow-empty', '-m', 'not released');
+  assert.match(await g.help({ topic: 'auto-update', set: 'check' }), /9\.10\.0 is out/); assert.notEqual(version(clone), '9.10.0');
+  const readme = join(clone, 'docs', 'GUIDE.md'), before = readFileSync(readme); writeFileSync(readme, 'mine'); assert.match(await g.help({ topic: 'auto-update', set: 'now' }), /changes of its own/); assert.equal(readFileSync(readme, 'utf8'), 'mine'); writeFileSync(readme, before);
+  g.stop(); const c = on(copy); assert.match(await c.help({ topic: 'auto-update', set: 'on' }), /is on[^]*releases\/tag\/v9\.10\.0/); c.stop();
+  // A day later the next start installs it by itself.
+  writeFileSync(join(env.GITLY_HOME, 'update.json'), JSON.stringify({ auto: true, checked: 1 })); g = on(clone); await g.ask('initialize', {});
+  for (let i = 0; i < 100 && version(clone) !== '9.10.0'; i++) await new Promise(r => setTimeout(r, 100));
+  assert.equal(version(clone), '9.10.0'); assert.equal(sh(clone, 'rev-parse', 'HEAD'), sh(rel, 'rev-parse', 'v9.10.0')); assert.match(await g.help({ topic: 'auto-update' }), /Restart Claude/);
+  assert.match(await g.help({ topic: 'auto-update', set: 'off' }), /is off/); g.stop();
+});
 test('writes never guess the repo', async () => {
   const { open, read, write } = await import('../server/api.mjs'), home = join(tmp, 'home'); mkdirSync(home, { recursive: true });
   // A new process that only knows the repo from the recent list and from its working folder.
@@ -86,7 +124,7 @@ test('MCP over stdio', async () => {
   p.stdout.on('data', d => { buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { const m = JSON.parse(buf.slice(0, i)); buf = buf.slice(i + 1); wait.get(m.id)?.(m); } });
   const ask = (method, params) => new Promise(r => { wait.set(++id, r); p.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n'); });
   const i = await ask('initialize', { protocolVersion: '2025-06-18', capabilities: { extensions: { 'io.modelcontextprotocol/ui': { mimeTypes: ['text/html;profile=mcp-app'] } } }, clientInfo: { name: 't', version: '1' } }); assert.equal(i.result.serverInfo.name, 'gitly');
-  assert.equal((await ask('tools/list')).result.tools.length, 4); const o = await ask('tools/call', { name: 'gitly_open', arguments: { target: dir } }); assert.equal(o.result.structuredContent.repo, dir);
+  assert.equal((await ask('tools/list')).result.tools.length, 5); const o = await ask('tools/call', { name: 'gitly_open', arguments: { target: dir } }); assert.equal(o.result.structuredContent.repo, dir);
   const r = await ask('resources/read', { uri: 'ui://gitly/city.html' }); assert.match(r.result.contents[0].text, /"mode":"app"/); const e = await ask('tools/call', { name: 'gitly_read', arguments: { op: 'nope' } }); assert.equal(e.result.isError, true);
   const s = await ask('tools/call', { name: 'gitly_show', arguments: { commit: 'HEAD' } }); assert.ok(!s.result.isError); assert.equal((await ask('nope')).error.code, -32601); p.kill();
 });
