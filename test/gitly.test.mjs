@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { after, test } from 'node:test';
 
-const tmp = realpathSync(mkdtempSync(join(tmpdir(), 'gitly-'))), entry = join(dirname(fileURLToPath(import.meta.url)), '..', 'server', 'index.mjs');
+const tmp = realpathSync.native(mkdtempSync(join(tmpdir(), 'gitly-'))), entry = join(dirname(fileURLToPath(import.meta.url)), '..', 'server', 'index.mjs');
 process.env.GITLY_HOME = join(tmp, 'home');
 const { openRepo, parseLink } = await import('../server/git.mjs');
 const { startWeb } = await import('../server/web.mjs');
