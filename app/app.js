@@ -96,9 +96,10 @@ async function openRepo(target) {
     epoch++; repo = r.repo; state = null; cityRev = null; Object.assign(hist, { commits: [], q: '', ref: '', path: '' }); fileFilter = ''; fileList = null; message = ''; amend = false; picked = null; closeDrawer(); $('start').hidden = true; await refresh(true);
   } catch (e) { if (me !== opening) return; showStart(e.message); }
 }
+const FIRST = ['Paste the folder of a repo, or a link to one, and press Open.', 'Click a building to read a file, or a ball on the rail to see a commit.', 'Use the Changes tab to stage, commit and push.', 'Something missing? Tell Claude "Set up Gitly".'];
 async function showStart(hint) {
   $('start').hidden = false; $('hint').textContent = hint || 'Open a folder on this computer, or paste a repo link.'; $('startx').hidden = !repo; $('recent').replaceChildren();
-  try { const h = await call('read', 'hello', {}); $('recent').replaceChildren(...h.recent.map(r => btn(r, () => openRepo(r)))); } catch { /* offline: the hint says so */ }
+  try { const h = await call('read', 'hello', {}); $('recent').replaceChildren(...h.recent.length ? h.recent.map(r => btn(r, () => openRepo(r))) : [el('h2', { textContent: 'First steps' }), el('ol', {}, ...FIRST.map(t => el('li', { textContent: t })))]); } catch { /* offline: the hint says so */ }
 }
 $('openform').onsubmit = e => { e.preventDefault(); const t = $('target').value.trim(); if (t) openRepo(t); };
 $('startx').onclick = () => { opening++; $('start').hidden = true; };
