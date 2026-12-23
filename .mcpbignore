@@ -5,6 +5,9 @@ test
 .github
 .impeccable
 docs/images
+plugin
+.claude-plugin
+*.zip
 .vs
 .git
 node_modules

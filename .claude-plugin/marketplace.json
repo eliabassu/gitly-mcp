@@ -1,0 +1,8 @@
+{
+  "name": "gitly",
+  "description": "Gitly shows any git repo as a 3D city.",
+  "owner": { "name": "Elia Bassu" },
+  "plugins": [
+    { "name": "gitly", "source": "./plugin", "description": "Turns any git repo into an interactive artifact: a 3D city of its files, branches and history." }
+  ]
+}

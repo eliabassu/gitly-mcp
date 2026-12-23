@@ -3,7 +3,7 @@
 const $ = id => document.getElementById(id), q = (s, r = document) => r.querySelector(s);
 const el = (tag, o = {}, ...kids) => { const e = document.createElement(tag); for (const k in o) k === 'class' ? e.className = o[k] : k === 'data' ? Object.assign(e.dataset, o[k]) : k.startsWith('aria') ? e.setAttribute(k.replace('aria', 'aria-').toLowerCase(), o[k]) : e[k] = o[k]; e.append(...kids.flat().filter(x => x !== null && x !== undefined && x !== false)); return e; };
 const btn = (t, onclick, cls = '', o = {}) => el('button', { type: 'button', textContent: t, onclick, class: cls, ...o });
-const MODE = window.GITLY.mode;
+const MODE = window.GITLY.mode, SNAP = MODE === 'snap'; // snap: a page made by the skill, it only shows saved data
 
 /* ---------- connection: local web page, inside a chat, or a Claude page ---------- */
 const parse = r => { const t = (r?.content || []).filter(c => c.type === 'text').map(c => c.text).join(''); if (r?.isError) throw new Error(t || 'That did not work.'); return JSON.parse(t); };
@@ -33,6 +33,18 @@ const links = {
       } throw off(last?.message || 'Gitly is not connected.');
     };
   },
+  async snap() {
+    const D = window.GITLY.data, KEY = 'gitly-settings', at = h => D.commits[h.slice(0, 10)], touches = (h, p) => at(h)?.files.some(f => f.path === p || f.from === p);
+    const under = ref => { const b = [...D.state.branches, ...D.state.remotes, ...D.state.tags].find(b => b.name === ref), seen = new Set(), todo = b ? [b.tip] : []; while (todo.length) { const c = at(todo.pop()); if (c && !seen.has(c.h)) { seen.add(c.h); todo.push(...c.p); } } return seen; };
+    const ops = {
+      hello() { let settings = {}; try { settings = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* storage is off */ } return { settings, recent: [], repo: D.state.name, focus: 0 }; },
+      open: () => ({ repo: D.state.name }), state: () => D.state, city: () => D.city, files: () => ({ files: D.files, total: D.filesTotal }),
+      log({ q, ref, path, skip = 0, limit }) { const f = q?.toLowerCase(), on = ref && under(ref), l = D.log.filter(c => (!on || on.has(c.h)) && (!path || touches(c.h, path)) && (!f || c.h.startsWith(f) || at(c.h).message.toLowerCase().includes(f))); return { commits: l.slice(skip, skip + limit), more: l.length > skip + limit }; },
+      commit({ hash }) { const c = at(hash); if (!c) throw new Error('This commit is older than what this page holds.'); return c; },
+      settings({ settings }) { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* storage is off */ } return {}; },
+    };
+    return async (kind, op, args) => ops[op](args);
+  },
 };
 let call; const read = (op, a = {}) => call('read', op, { repo: repo || undefined, ...a }), write = (op, a = {}) => call('write', op, { repo: repo || undefined, ...a });
 
@@ -56,6 +68,7 @@ let saveT; const set = (patch, reload) => { S = clean({ ...S, ...patch }); paint
 
 /* ---------- state ---------- */
 let repo = null, state = null, tab = 'changes', rev = null, cityRev = null, focusN = 0, busy = 0, picked = null, drawer = null, epoch = 0;
+if (SNAP) { tab = 'history'; document.body.classList.add('snap'); }
 const hist = { commits: [], more: false, q: '', ref: '', path: '' }; let message = '', amend = false;
 const city = makeCity({ canvas: $('c'), tags: $('tags'), say: $('say'),
   onSelect(o) { if (!o) { picked = null; render(); return; } if (o.file && !o.more) openFile(o.file); else if (o.commit) openCommit(o.commit); else if (o.dir !== undefined) { fileFilter = o.dir ? o.dir + '/' : ''; go('files'); } },
@@ -88,7 +101,7 @@ async function loadHistory(more) {
 async function refresh(fresh) {
   const me = epoch, s = await read('state'); if (me !== epoch) return; const newCity = fresh || s.citySig !== cityRev, moved = !state || state.head !== s.head || state.branches.length !== s.branches.length || newCity;
   state = s; rev = s.sig; const m = new Map(); for (const c of s.changes) m.set(c.path, c.conflict ? 'U' : c.y !== '.' ? c.y : c.x); city.status(m);
-  document.title = s.name + ' in Gitly'; render(); if (newCity) await loadCity(fresh); if (moved) { fileList = null; await loadHistory(); if (tab === 'files') render(); } if (drawer?.again && drawer.live) drawer.again();
+  if (!SNAP) document.title = s.name + ' in Gitly'; render(); if (newCity) await loadCity(fresh); if (moved) { fileList = null; await loadHistory(); if (tab === 'files') render(); } if (drawer?.again && drawer.live) drawer.again();
 }
 let opening = 0;
 async function openRepo(target) {
@@ -106,7 +119,7 @@ async function showStart(hint) {
 const openIt = () => { const t = $('target').value.trim(); if (t) openRepo(t); };
 $('openit').onclick = openIt; $('target').onkeydown = e => { if (e.key === 'Enter') openIt(); };
 $('startx').onclick = () => { opening++; $('start').hidden = true; };
-$('repo').onclick = () => showStart();
+if (!SNAP) $('repo').onclick = () => showStart();
 
 let wasOff = false;
 async function poll() {
@@ -117,7 +130,7 @@ async function poll() {
   } catch (e) { if (!wasOff) { wasOff = true; toast(e.offline ? 'Lost the connection to Gitly. Trying again…' : e.message, true); } next = 6000; }
   setTimeout(poll, next);
 }
-addEventListener('visibilitychange', () => { if (!document.hidden && repo && !busy) read('rev').then(r => r.sig !== rev && refresh()).catch(() => {}); });
+addEventListener('visibilitychange', () => { if (!SNAP && !document.hidden && repo && !busy) read('rev').then(r => r.sig !== rev && refresh()).catch(() => {}); });
 
 /* ---------- panel ---------- */
 const go = t => { tab = t; $('body').scrollTop = 0; render(); if (t === 'files' && !fileList) loadFiles(); };
@@ -132,6 +145,7 @@ function render() {
   $('repo').firstChild.textContent = s.name; $('repo').title = s.root;
   $('branch').firstChild.textContent = s.branch || (s.head ? 'No branch, at ' + s.head.slice(0, 7) : 'No commits yet');
   q('[data-act=pull]').textContent = s.behind ? `Pull ${s.behind}` : 'Pull'; q('[data-act=push]').textContent = s.ahead ? `Push ${s.ahead}` : 'Push'; q('[data-act=pull]').disabled = !s.upstream;
+  if (SNAP) { $('repo').title = `${s.name}, as of ${day(window.GITLY.data.made)}`; $('branch').title = 'Show branches'; }
   $('doing').hidden = !s.doing; if (s.doing) $('doing').replaceChildren(el('span', { textContent: `A ${s.doing} is in progress. Fix the conflicts, stage the files, then commit.` }), btn('Abort', async () => { if (await ask(`Abort the ${s.doing}?`, 'Your branch goes back to how it was before.', { yes: 'Abort' })) act('abort', {}, 'Aborted'); }));
   for (const b of $('tabs').children) { const on = b.dataset.tab === tab; b.setAttribute('aria-selected', on); if (b.dataset.tab === 'changes') b.textContent = s.changes.length ? `Changes ${s.changes.length}` : 'Changes'; }
   $('body').setAttribute('aria-labelledby', 'tab-' + tab);
@@ -187,17 +201,17 @@ function vHistory() {
       el('select', { id: 'href', ariaLabel: 'Branch', onchange: e => { hist.ref = e.target.value; hist.commits = []; loadHistory().catch(fail); } }, el('option', { value: '', textContent: 'All branches' }), ...names.map(n => el('option', { value: n, textContent: n, selected: n === hist.ref }))),
       hist.path ? el('div', { class: 'row' }, el('span', { textContent: 'Only ' + hist.path, style: 'flex:1;overflow-wrap:anywhere' }), btn('Show all', () => { hist.path = ''; hist.commits = []; loadHistory().catch(fail); }, 'mini', { style: 'flex:none' })) : null),
     ...hist.commits.map((c, i) => el('div', { class: 'item commit' + (picked === c.h ? ' on' : '') }, plain && graph(rows[i]), el('button', { type: 'button', class: 'main', title: c.s, onclick: () => openCommit(c.h), style: plain ? '' : 'padding-left:8px' }, el('b', {}, ...c.refs.slice(0, 3).map(r => el('span', { class: 'ref' + (r.head ? ' head' : r.kind === 'tag' ? ' tag2' : ''), textContent: r.name })), c.s), el('small', { textContent: `${c.a}, ${day(c.d)}, ${c.h.slice(0, 7)}` })))),
-    hist.more ? el('div', { class: 'pad' }, btn('Load more', () => loadHistory(true).catch(fail))) : null, hist.commits.length ? null : el('p', { class: 'none', textContent: hist.q || hist.path ? 'No commits match.' : 'No commits yet.' }),
+    hist.more ? el('div', { class: 'pad' }, btn('Load more', () => loadHistory(true).catch(fail))) : SNAP && window.GITLY.data.more && hist.commits.length ? el('p', { class: 'none', textContent: 'Older commits are not in this page.' }) : null, hist.commits.length ? null : el('p', { class: 'none', textContent: hist.q || hist.path ? 'No commits match.' : 'No commits yet.' }),
   ].filter(Boolean);
 }
 
 function vBranches() {
   const s = state, f = branchFilter.toLowerCase(), hit = b => b.name.toLowerCase().includes(f), have = new Set(s.branches.map(b => b.name));
   const make = from => async () => { const n = await ask('New branch', `Starts from ${from ? from.slice(0, 40) : s.branch || 'the current commit'}.`, { input: 'Branch name', yes: 'Create' }); if (n) act('branchCreate', { name: n.replace(/\s+/g, '-'), from }, 'On the new branch'); };
-  const row = (b, sub, ...x) => el('div', { class: 'item' }, el('button', { type: 'button', class: 'main', title: b.name, onclick: () => { hist.ref = b.name; hist.q = hist.path = ''; hist.commits = []; go('history'); loadHistory().catch(fail); } }, el('b', {}, b.name === s.branch && !b.remote ? el('span', { class: 'ref head', textContent: 'current' }) : null, b.name), el('small', { textContent: sub })), ...x);
+  const row = (b, sub, ...x) => el('div', { class: 'item' }, el('button', { type: 'button', class: 'main', title: b.name, onclick: () => { hist.ref = b.name; hist.q = hist.path = ''; hist.commits = []; go('history'); loadHistory().catch(fail); } }, el('b', {}, b.name === s.branch && !b.remote ? el('span', { class: 'ref head', textContent: 'current' }) : null, b.name), el('small', { textContent: sub })), ...SNAP ? [] : x);
   return [
-    el('div', { class: 'pad' }, el('input', { id: 'bq', type: 'search', placeholder: 'Find a branch or tag', ariaLabel: 'Find a branch or tag', value: branchFilter, oninput: e => { branchFilter = e.target.value; render(); } }), btn('New branch', make())),
-    el('h3', {}, el('span', { textContent: 'On this computer' })),
+    el('div', { class: 'pad' }, el('input', { id: 'bq', type: 'search', placeholder: 'Find a branch or tag', ariaLabel: 'Find a branch or tag', value: branchFilter, oninput: e => { branchFilter = e.target.value; render(); } }), SNAP ? '' : btn('New branch', make())),
+    el('h3', {}, el('span', { textContent: SNAP ? 'Branches' : 'On this computer' })),
     ...s.branches.filter(hit).map(b => row(b, [b.track, day(b.date), b.subject].filter(Boolean).join(', '), ...(b.name === s.branch ? [btn('Rename', async () => { const n = await ask('Rename branch', '', { input: 'New name', value: b.name, yes: 'Rename' }); if (n && n !== b.name) act('branchRename', { name: b.name, to: n.replace(/\s+/g, '-') }, 'Renamed'); }, 'mini')] : [btn('Delete', async () => { if (await ask(`Delete ${b.name}?`, 'Only the branch on this computer is deleted.', { yes: 'Delete branch' })) act('branchDelete', { name: b.name }, 'Branch deleted'); }, 'mini'), btn('Merge', async () => { if (await ask(`Merge ${b.name}?`, `Its commits are merged into ${s.branch || 'the current commit'}.`, { yes: 'Merge' })) act('merge', { name: b.name }, 'Merged'); }, 'mini'), btn('Switch', () => act('switch', { name: b.name }, `On ${b.name}`), 'mini')]))),
     s.remotes.length ? el('h3', {}, el('span', { textContent: 'On the remote' })) : null,
     ...s.remotes.filter(hit).slice(0, 200).map(b => row({ ...b, remote: true }, day(b.date) + ', ' + b.subject, btn(have.has(b.name.replace(/^[^/]+\//, '')) ? 'Switch' : 'Check out', () => act('switch', { name: b.name }, 'Switched'), 'mini'))),
@@ -239,6 +253,12 @@ function openDiff(o) {
 }
 function openFile(path, blame) {
   picked = path; city.focus({ file: path }); render();
+  if (SNAP) {
+    const D = window.GITLY.data, size = D.city.files.find(f => f.p === path)?.z, l = D.log.filter(c => D.commits[c.h.slice(0, 10)].files.some(f => f.path === path));
+    const n = openDrawer(split(path)[0], [btn('History', () => { hist.path = path; hist.q = hist.ref = ''; hist.commits = []; go('history'); loadHistory().catch(fail); if (innerWidth <= 820) { closeDrawer(); document.body.classList.remove('nopanel'); } })]);
+    return put(n, el('div', { class: 'pad' }, el('p', { class: 'msg', textContent: path }), size === undefined ? null : el('p', { class: 'msg', textContent: size < 1024 ? plural(size, 'byte') : size < 1 << 20 ? (size / 1024).toFixed(1) + ' KB' : (size / (1 << 20)).toFixed(1) + ' MB' })), el('h3', {}, el('span', { textContent: l.length ? 'Changed in ' + plural(l.length, 'commit') : 'Not changed in the commits on this page' })),
+      ...l.slice(0, 200).map(c => el('div', { class: 'item' }, el('button', { type: 'button', class: 'main', onclick: () => openCommit(c.h) }, el('b', { textContent: c.s }), el('small', { textContent: `${c.a}, ${day(c.d)}` })))));
+  }
   const n = openDrawer(split(path)[0], [btn('History', () => { hist.path = path; hist.q = hist.ref = ''; hist.commits = []; go('history'); loadHistory().catch(fail); }), btn(blame ? 'Plain' : 'Who wrote it', () => openFile(path, !blame))]);
   put(n, note('Loading…')); (async () => {
     const box = el('div', { class: 'code' }), head = el('div', { class: 'pad' }, el('p', { class: 'msg', textContent: path }));
@@ -252,14 +272,14 @@ async function openCommit(hash) {
   try {
     const c = await read('commit', { hash }); if (n !== dn) return; picked = c.h; render(); const [subject, ...rest] = c.message.split('\n'), last = state.head === c.h;
     q('h2', $('drawer')).textContent = subject; q('h2', $('drawer')).title = subject;
-    const more = [btn('Branch from here', async () => { const b = await ask('New branch', `Starts from "${subject.slice(0, 80)}".`, { input: 'Branch name', yes: 'Create' }); if (b) act('branchCreate', { name: b.replace(/\s+/g, '-'), from: c.h }, 'On the new branch'); }),
+    const copy = btn('Copy hash', () => navigator.clipboard.writeText(c.h).then(() => toast('Copied'), () => toast(c.h))), more = SNAP ? [copy] : [btn('Branch from here', async () => { const b = await ask('New branch', `Starts from "${subject.slice(0, 80)}".`, { input: 'Branch name', yes: 'Create' }); if (b) act('branchCreate', { name: b.replace(/\s+/g, '-'), from: c.h }, 'On the new branch'); }),
       btn('Tag', async () => { const t = await ask('New tag', '', { input: 'Tag name', value: '', yes: 'Create tag' }); if (t) act('tagCreate', { name: t.replace(/\s+/g, '-'), from: c.h }, 'Tag created'); }),
       btn('Check out', async () => { if (await ask('Check out this commit?', 'Your files change to how they were then. Switch to a branch to come back.', { yes: 'Check out' })) act('switch', { name: c.h, detach: true }, 'Checked out'); }),
       btn('Revert', async () => { if (await ask('Revert this commit?', 'Adds a new commit that undoes it.', { yes: 'Revert' })) act('revert', { hash: c.h }, 'Reverted'); }),
       last ? btn('Undo commit', async () => { if (await ask('Undo the last commit?', 'The commit is removed and its changes stay staged. If you already pushed it, use Revert instead.', { yes: 'Undo commit' })) act('undoCommit', {}, 'Commit undone'); }) : btn('Cherry-pick', async () => { if (await ask('Copy this commit?', `Adds it to ${state.branch || 'the current commit'}.`, { yes: 'Cherry-pick' })) act('cherryPick', { hash: c.h }, 'Copied'); }),
-      btn('Copy hash', () => navigator.clipboard.writeText(c.h).then(() => toast('Copied'), () => toast(c.h)))];
+      copy];
     put(n, el('div', { class: 'pad' }, rest.join('\n').trim() ? el('p', { class: 'msg', textContent: rest.join('\n').trim() }) : null, el('p', { class: 'msg', textContent: `${c.a}, ${day(c.d)}, ${c.h.slice(0, 10)}` }), el('div', { class: 'row wrap' }, ...more)),
-      el('h3', {}, el('span', { textContent: plural(c.total, 'changed file') })), ...c.files.map(f => line(f, f.st, () => openDiff({ kind: 'commit', hash: c.h, path: f.path, from: f.from }), f.add === null ? null : el('span', { class: 'num' }, el('span', { class: 'add', textContent: '+' + f.add }), ' ', el('span', { class: 'del', textContent: '-' + f.del })))));
+      el('h3', {}, el('span', { textContent: plural(c.total, 'changed file') })), ...c.files.map(f => line(f, f.st, () => SNAP ? openFile(f.path) : openDiff({ kind: 'commit', hash: c.h, path: f.path, from: f.from }), f.add === null ? null : el('span', { class: 'num' }, el('span', { class: 'add', textContent: '+' + f.add }), ' ', el('span', { class: 'del', textContent: '-' + f.del })))), c.total > c.files.length ? note(`${c.total - c.files.length} more files are not listed.`) : '');
   } catch (e) { put(n, note(e.message)); }
 }
 
@@ -275,8 +295,8 @@ function openSettings() {
     group('Themes', el('div', { class: 'themes' }, ...Object.entries(THEMES).map(([t, c]) => btn('', () => { set({ ...c, theme: t }); openSettings(); }, '', { ariaPressed: String(S.theme === t), style: S.theme === t ? 'outline:3px solid var(--accent)' : '' })).map((b, i) => { const [t, c] = Object.entries(THEMES)[i]; b.append(el('i', {}, ...[c.sky, c.panel, c.accent, ...c.folders.slice(0, 3)].map(x => el('b', { style: 'background:' + x }))), el('span', { textContent: t })); return b; }))),
     group('Colours', el('div', { class: 'cols' }, color('sky', 'Background'), color('rays', 'Sunburst'), color('dots', 'Background dots'), color('ink', 'Outlines'), color('panel', 'Panels'), color('accent', 'Buttons'), color('main', 'Current branch'), color('ground', 'District ground'), color('lit', 'Lit windows'), color('signal', 'Signals')), el('div', {}, 'Folders and other branches', pal)),
     group('City', el('div', { class: 'cols' }, el('label', { class: 'opt' }, 'Taller means', el('select', { id: 'set-heightBy', onchange: e => set({ heightBy: e.target.value }) }, ...[['size', 'Bigger file'], ['changes', 'More commits']].map(([v, t]) => el('option', { value: v, textContent: t, selected: S.heightBy === v })))), num('height', 'Building height', .4, 2, .1), num('outline', 'Outline thickness', 0, 2.5, .1), tick('labels', 'Labels'), tick('halftone', 'Halftone dots'), tick('sunburst', 'Sunburst'), tick('spin', 'Slow rotation'), tick('signals', 'Random signals'))),
-    group('How much to show', el('div', { class: 'cols' }, num('maxFiles', 'Files', 50, 3000, 50, true), num('maxCommits', 'Commits', 10, 1000, 10, true), num('maxBranches', 'Branches', 1, 40, 1, true))),
-    group('Updates', el('p', { class: 'msg', textContent: 'Changes on this computer show up within seconds. Repos opened by link check the remote every minute.' }), el('label', { class: 'opt' }, 'Fetch local repos automatically', el('select', { id: 'set-autoFetch', onchange: e => set({ autoFetch: +e.target.value }) }, ...[[0, 'Off'], [1, 'Every minute'], [5, 'Every 5 minutes'], [15, 'Every 15 minutes']].map(([v, t]) => el('option', { value: v, textContent: t, selected: +S.autoFetch === v })))))));
+    ...SNAP ? [] : [group('How much to show', el('div', { class: 'cols' }, num('maxFiles', 'Files', 50, 3000, 50, true), num('maxCommits', 'Commits', 10, 1000, 10, true), num('maxBranches', 'Branches', 1, 40, 1, true))),
+    group('Updates', el('p', { class: 'msg', textContent: 'Changes on this computer show up within seconds. Repos opened by link check the remote every minute.' }), el('label', { class: 'opt' }, 'Fetch local repos automatically', el('select', { id: 'set-autoFetch', onchange: e => set({ autoFetch: +e.target.value }) }, ...[[0, 'Off'], [1, 'Every minute'], [5, 'Every 5 minutes'], [15, 'Every 15 minutes']].map(([v, t]) => el('option', { value: v, textContent: t, selected: +S.autoFetch === v })))))]));
 }
 
 /* ---------- bottom bar, keys, start ---------- */
@@ -293,7 +313,7 @@ async function start() {
   paint(); insets(); city.settings(S);
   try { const link = await links[MODE](); call = (kind, op, args) => link(kind, op, { ...args, view: true }); const h = await call('read', 'hello', {}); S = clean(h.settings); paint(); city.settings(S); focusN = h.focus || 0; if (opening) return; if (h.repo) await openRepo(h.repo); else await showStart(); }
   catch (e) { $('start').hidden = false; $('hint').textContent = MODE === 'page' && (e.offline || !call) ? SETUP : e.message; $('openform').hidden = true; if (!q('#again')) $('recent').append(btn('Try again', () => { $('openform').hidden = false; $('recent').replaceChildren(); start(); }, 'hot', { id: 'again' })); return; }
-  if (!start.on) { start.on = true; poll(); }
+  if (!start.on && !SNAP) { start.on = true; poll(); }
 }
 start();
 }

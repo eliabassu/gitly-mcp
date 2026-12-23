@@ -6,6 +6,7 @@
   "description": "Your git repo as a 3D neural city, with a full git client around it.",
   "long_description": "Shows a git repo as a 3D city and lets you browse, commit, branch, pull and push.\n\n**First steps**\n\n1. Install [Git](https://git-scm.com) if you don't have it.\n2. Install this extension and restart Claude.\n3. Tell Claude \"Set up Gitly\". It checks what is ready and what is left to do.\n4. Say \"Open C:\\Projects\\my-repo in Gitly\", or use a repo link.\n\nAsk \"How does Gitly work?\" for the guide, or \"Turn on Gitly auto-update\" to hear about new versions.",
   "author": { "name": "Elia Bassu", "url": "https://github.com/eliabassu" },
+  "license": "MIT",
   "server": { "type": "node", "entry_point": "server/index.mjs", "mcp_config": { "command": "node", "args": ["${__dirname}/server/index.mjs"], "env": {} } },
   "tools": [
     { "name": "gitly_open", "description": "Open a folder or repo link as a 3D city" },
