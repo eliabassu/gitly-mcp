@@ -63,8 +63,10 @@ const city = makeCity({ canvas: $('c'), tags: $('tags'), say: $('say'),
 
 let toastT; const toast = (t, bad) => { const e = $('toast'); e.textContent = t; e.className = 'box' + (bad ? ' bad' : ''); e.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => e.hidden = true, bad ? 9000 : 3200); };
 const fail = e => { console.warn(e); toast(e.message || String(e), true); };
-const ask = (title, text, { input, value = '', yes = 'OK' } = {}) => new Promise(done => { const d = $('ask'), i = $('askin'); q('h2', d).textContent = title; q('p', d).textContent = text; q('p', d).hidden = !text; i.hidden = !input; i.required = !!input; i.value = value; i.placeholder = input || ''; q('.hot', d).textContent = yes; d.returnValue = 'no'; d.onclose = () => done(d.returnValue === 'yes' ? (input ? i.value.trim() : true) : null); d.showModal(); if (input) i.select(); });
-$('ask').querySelector('form').onkeydown = e => { if (e.key === 'Enter' && e.target.id === 'askin') { e.preventDefault(); if (e.target.value.trim()) $('ask').close('yes'); } };
+const ask = (title, text, { input, value = '', yes = 'OK' } = {}) => new Promise(done => { const d = $('ask'), i = $('askin'); q('h2', d).textContent = title; q('p', d).textContent = text; q('p', d).hidden = !text; i.hidden = !input; i.value = value; i.placeholder = input || ''; q('.hot', d).textContent = yes; d.returnValue = 'no'; d.onclose = () => done(d.returnValue === 'yes' ? (input ? i.value.trim() : true) : null); d.showModal(); input ? i.select() : $('askno').focus(); });
+// No form elements anywhere: a sandboxed chat view may not allow them, and then their buttons do nothing.
+const yes = () => { const i = $('askin'); i.hidden || i.value.trim() ? $('ask').close('yes') : i.focus(); };
+$('askyes').onclick = yes; $('askno').onclick = () => $('ask').close('no'); $('askin').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); yes(); } };
 
 /** Runs a git action, then refreshes. Returns true when it worked. */
 async function act(op, args, done) {
@@ -101,7 +103,8 @@ async function showStart(hint) {
   $('start').hidden = false; $('hint').textContent = hint || 'Open a folder on this computer, or paste a repo link.'; $('startx').hidden = !repo; $('recent').replaceChildren();
   try { const h = await call('read', 'hello', {}); $('recent').replaceChildren(...h.recent.length ? h.recent.map(r => btn(r, () => openRepo(r))) : [el('h2', { textContent: 'First steps' }), el('ol', {}, ...FIRST.map(t => el('li', { textContent: t })))]); } catch { /* offline: the hint says so */ }
 }
-$('openform').onsubmit = e => { e.preventDefault(); const t = $('target').value.trim(); if (t) openRepo(t); };
+const openIt = () => { const t = $('target').value.trim(); if (t) openRepo(t); };
+$('openit').onclick = openIt; $('target').onkeydown = e => { if (e.key === 'Enter') openIt(); };
 $('startx').onclick = () => { opening++; $('start').hidden = true; };
 $('repo').onclick = () => showStart();
 
