@@ -3,25 +3,25 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { repoOf } from './api.mjs';
+import { opened, repoOf } from './api.mjs';
 import { GitError, HOME, run } from './git.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..'), FILE = join(HOME, 'update.json'), DAY = 864e5;
 const PAGE = 'https://github.com/eliabassu/gitly-mcp', SOURCE = process.env.GITLY_SOURCE || PAGE + '.git';
 const onDisk = () => JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version;
 export const VERSION = onDisk();
+const GUIDE = readFileSync(join(ROOT, 'docs', 'GUIDE.md'), 'utf8');
 const checkout = existsSync(join(ROOT, '.git'));
 
 /* ---------- updates ---------- */
 // This file is read again every time, because several Gitly processes can run at once.
-const load = () => { try { const s = JSON.parse(readFileSync(FILE, 'utf8')); return { auto: s.auto === true, checked: +s.checked || 0, latest: /^\d+\.\d+\.\d+$/.test(s.latest) ? s.latest : null }; } catch { return { auto: false, checked: 0, latest: null }; } };
+const load = () => { try { const s = JSON.parse(readFileSync(FILE, 'utf8')); return { auto: s.auto === true, checked: +s.checked || 0, latest: /^\d+\.\d+\.\d+$/.test(s.latest) ? s.latest : null, error: typeof s.error === 'string' ? s.error : '' }; } catch { return { auto: false, checked: 0, latest: null, error: '' }; } };
 const save = patch => { mkdirSync(HOME, { recursive: true }); writeFileSync(FILE, JSON.stringify({ ...load(), ...patch }, null, 2)); };
 const newer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false; };
 // Never open a login window for something that runs in the background.
 const git = (...args) => run(ROOT, args, { timeout: 60000, env: { GCM_INTERACTIVE: 'never', GIT_SSH_COMMAND: 'ssh -oBatchMode=yes' } }).then(r => r.out.trim());
 
 async function check() {
-  save({ checked: Date.now() });
   const tags = [...(await git('ls-remote', '--tags', '--refs', SOURCE)).matchAll(/refs\/tags\/v(\d+\.\d+\.\d+)$/gm)].map(m => m[1]);
   const latest = tags.reduce((a, b) => (a && newer(a, b) ? a : b), null); save({ latest }); return latest;
 }
@@ -35,13 +35,19 @@ async function install(version) {
 /** One line about a new version, or nothing. */
 export function updateNote() {
   const disk = onDisk(); if (newer(disk, VERSION)) return `Gitly ${disk} is installed. Restart Claude to use it.`;
-  const { latest } = load(); if (!latest || !newer(latest, VERSION)) return '';
+  const { auto, latest, error } = load(); if (auto && error) return `The last automatic update of Gitly did not work: ${error}`;
+  if (!latest || !newer(latest, VERSION)) return '';
   return `Gitly ${latest} is out, this is ${VERSION}. ` + (checkout ? 'Say "Update Gitly now" to install it.' : `Download gitly.mcpb from ${PAGE}/releases/tag/v${latest} and install it over this one.`);
 }
 /** Runs at start. Checks once a day at most, and only when auto-update is on. */
+async function attempt(andInstall) {
+  save({ checked: Date.now() });
+  try { const v = await check(); if (andInstall && v && newer(v, onDisk())) await install(v); save({ error: '' }); return v; }
+  catch (e) { const error = /not found|could not read Username|Authentication|terminal prompts|cannot prompt|Permission denied/i.test(e.message) ? 'This computer has no access to the Gitly repo on GitHub.' : e.message.slice(0, 300); save({ error }); throw new GitError(error); }
+}
 export async function autoUpdate() {
   const s = load(); if (!s.auto || Date.now() - s.checked < DAY) return;
-  try { const v = await check(); if (v && newer(v, onDisk())) await install(v); } catch { /* offline or no access: try again tomorrow */ }
+  await attempt(true).catch(() => { /* kept in the file and shown by updateNote */ });
 }
 async function updates(set) {
   if (set && !['on', 'off', 'check', 'now'].includes(set)) throw new GitError('Use on, off, check or now.');
@@ -49,8 +55,7 @@ async function updates(set) {
   const out = [`Auto-update is ${load().auto ? 'on' : 'off'}.`];
   if (set && set !== 'off') {
     try {
-      const v = await check();
-      if (v && newer(v, onDisk()) && set !== 'check') await install(v);
+      const v = await attempt(set !== 'check');
       out.push(updateNote() || (v ? `Gitly ${VERSION} is up to date.` : `No release has been published yet. This is ${VERSION}.`));
     } catch (e) { out.push(`The update did not work: ${e.message}`); }
   } else if (set !== 'off') out.push(updateNote());
@@ -66,7 +71,7 @@ async function setup(where) {
   const steps = [
     [!!git, 'Git is installed', git ? git.replace('git version ', '') : 'Install it from https://git-scm.com, then restart Claude.'],
     [!!(name && mail), 'Git knows who you are', name && mail ? 'Your commits get your name and email.' : 'Needed to commit. Run in a terminal, with your own details:\n   git config --global user.name "Your Name"\n   git config --global user.email "you@example.com"'],
-    [!!repo, 'A repo is chosen', repo ? `${repo.name} (${repo.root}). Say "Open <folder or link> in Gitly" for another one.` : 'Say "Open C:\\Projects\\my-repo in Gitly", or use a link like https://github.com/owner/repo.'],
+    [!!opened(), 'A repo is open', opened() ? `${repo.name} (${repo.root}). Say "Open <folder or link> in Gitly" for another one.` : repo ? `Not in this session yet. Say "Open ${repo.root} in Gitly", or name another folder or link.` : 'Say "Open C:\\Projects\\my-repo in Gitly", or use a link like https://github.com/owner/repo.'],
     [load().auto, 'Auto-update (optional)', load().auto ? 'On.' : 'Off. Say "Turn on Gitly auto-update" to switch it on.'],
   ];
   return [`Gitly ${VERSION} setup`, '', ...steps.map(([ok, t, d], i) => `${i + 1}. [${ok ? 'done' : 'to do'}] ${t}. ${d}`), '',
@@ -75,7 +80,7 @@ async function setup(where) {
 
 export function help(topic, { set, where } = {}) {
   if (topic === 'setup') return setup(where);
-  if (topic === 'docs') return readFileSync(join(ROOT, 'docs', 'GUIDE.md'), 'utf8');
+  if (topic === 'docs') return GUIDE;
   if (topic === 'auto-update') return updates(set);
   throw new GitError('Use setup, docs or auto-update.');
 }
