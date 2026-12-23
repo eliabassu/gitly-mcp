@@ -1,13 +1,15 @@
 # Gitly
 
-**See your git repo as a 3D city, and work with it.** Gitly is a full git client that runs inside Claude or in your browser. Click around in it, or ask Claude to do things for you.
+**Give Claude any git repo and get it back as a 3D city.** Gitly is a skill: you paste a repo link, Claude makes an artifact you can fly through, click and share. It works in Claude chat, Cowork and Claude Code.
 
 ![A project shown as a city: folders are districts, files are buildings, and commits run along a rail with a colour for each branch](docs/images/city.jpg)
 
 *The screenshots show a made-up example project called trail-planner.*
 
-- [What you need](#what-you-need)
-- [Install](#install)
+- [Install the skill](#install-the-skill)
+- [Use it](#use-it)
+- [The full git client](#the-full-git-client)
+- [Install the git client](#install-the-git-client)
 - [First steps](#first-steps)
 - [What you see](#what-you-see)
 - [What you can do](#what-you-can-do)
@@ -19,7 +21,42 @@
 - [Problems](#problems)
 - [For developers](#for-developers)
 
-## What you need
+## Install the skill
+
+**Claude chat and Cowork**
+
+1. Download [gitly-skill.zip](https://github.com/eliabassu/gitly-mcp/releases/latest/download/gitly-skill.zip). Don't unpack it.
+2. In Claude, open Customize, Skills, press +, then Create skill, Upload a skill, and pick the file.
+
+That's all. A skill you upload belongs to your Claude account, so Cowork gets it too, and so does Claude Code if you are signed in with the same account. Uploading skills needs "Code execution and file creation" to be on, under Settings, Capabilities.
+
+**Claude Code only**
+
+```
+/plugin install gitly --marketplace eliabassu/gitly-mcp
+```
+
+## Use it
+
+Say what you want to see:
+
+- "Show me https://github.com/expressjs/express with Gitly"
+- "Make a Gitly city of this project"
+- Or upload a repo as a ZIP and say "Gitly this"
+
+You get an artifact with the city, the history, all branches and all files. Click a building to see which commits changed it, or press Play to watch the repo grow.
+
+- **It is a snapshot.** Ask Claude to update it when the repo has changed.
+- **What is in it:** file names and sizes, commit messages, author names and dates. No file contents and no email addresses. The artifact is private until you share it.
+- **Private repos** work in Claude Code on your computer, where Git is already signed in. In chat, upload the repo as a ZIP.
+- **A ZIP from GitHub has no history,** so the page then shows only the files.
+- **In chat, links to github.com work by default.** For other hosts, allow them in Claude's settings for code execution, or upload a ZIP.
+
+## The full git client
+
+Everything below is optional. If you also want to commit, branch, push and see live changes, install the Gitly server. It runs on your own computer and works in the Claude desktop app, in Claude Code and in your browser.
+
+### What you need
 
 - [Git](https://git-scm.com)
 - [Node.js](https://nodejs.org) 18 or newer, for Claude Code or for use without Claude
@@ -27,7 +64,7 @@
 
 There are no npm packages to install.
 
-## Install
+## Install the git client
 
 Pick one.
 
@@ -39,12 +76,15 @@ Pick one.
 
 ### Claude Code
 
+Paste this one line into PowerShell or a terminal. It is the same on Windows, macOS and Linux:
+
 ```
-git clone https://github.com/eliabassu/gitly-mcp.git
-claude mcp add --scope user gitly -- node /full/path/to/gitly-mcp/server/index.mjs
+git clone https://github.com/eliabassu/gitly-mcp.git "$HOME/.gitly/app"; claude mcp add --scope user gitly node "$HOME/.gitly/app/server/index.mjs"
 ```
 
-Use the full path to the folder you just cloned, then restart Claude Code. `--scope user` makes Gitly available in all your projects.
+Then restart Claude Code. This downloads Gitly to `.gitly/app` in your home folder and makes it available in all your projects.
+
+To update it by hand, run `git -C "$HOME/.gitly/app" pull`, or turn on [auto-update](#updates).
 
 ### Without Claude
 
@@ -167,7 +207,7 @@ The view in the browser talks to Gitly directly, so clicking around there uses n
 - **The browser page** can only be reached from your computer, and only with the secret in its link. Don't share that link while Gitly is running.
 - **Git is called safely:** never through a shell, and reading files never leaves the repo.
 
-Gitly keeps its data in `.gitly` in your home folder: settings, recent repos, and in `repos` the ones you opened by link.
+Gitly keeps its data in `.gitly` in your home folder: settings, recent repos, in `repos` the ones you opened by link, and in `app` Gitly itself if you installed it for Claude Code.
 
 **To remove Gitly,** uninstall the extension or run `claude mcp remove --scope user gitly`. You can then delete the `.gitly` folder, but first push any work you did in repos you opened by link, because they are stored there.
 
