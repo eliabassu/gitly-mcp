@@ -222,15 +222,17 @@ export class Repo {
   async act(op, a = {}) {
     // git stash uses pathspec magic internally, so literal paths must be off for it.
     const w = (...x) => this.write(x), st = (...x) => this.write(['stash', ...x], { env: { GIT_LITERAL_PATHSPECS: '0' } }), snap = () => { this.cache = null; return this.snapshot(); };
+    // Command lines have a maximum length, 32767 characters on Windows, so many files go in several runs.
+    const each = async (cmd, paths) => { let l = [], n = 0; const out = []; for (const p of paths) { if (l.length && n + p.length > 20000) { out.push(await w(...cmd, '--', ...l)); l = []; n = 0; } l.push(p); n += p.length + 3; } if (l.length) out.push(await w(...cmd, '--', ...l)); return out.filter(Boolean).join('\n'); };
     switch (op) {
-      case 'stage': return w('add', '-A', '--', ...list(a.paths));
+      case 'stage': return each(['add', '-A'], list(a.paths));
       case 'stageAll': return w('add', '-A');
-      case 'unstage': return (await snap()).head ? w('reset', '-q', 'HEAD', '--', ...list(a.paths)) : w('rm', '-r', '-q', '--cached', '--', ...list(a.paths));
+      case 'unstage': return (await snap()).head ? each(['reset', '-q', 'HEAD'], list(a.paths)) : each(['rm', '-r', '-q', '--cached'], list(a.paths));
       case 'unstageAll': return (await snap()).head ? w('reset', '-q', 'HEAD') : w('rm', '-r', '-q', '--cached', '--', '.');
       case 'discard': {
         const by = new Map((await snap()).changes.map(c => [c.path, c])), all = list(a.paths), fresh = all.filter(p => by.get(p)?.y === '?'), known = all.filter(p => by.has(p) && by.get(p).y !== '?');
-        if (known.length) await w('restore', '--worktree', '--', ...known);
-        if (fresh.length) await w('clean', '-f', '-q', '--', ...fresh);
+        await each(['restore', '--worktree'], known);
+        await each(['clean', '-f', '-q'], fresh);
         return `Discarded ${known.length + fresh.length}.`;
       }
       case 'commit': {

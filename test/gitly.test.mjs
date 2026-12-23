@@ -131,6 +131,11 @@ test('answers for the model come in portions', async () => {
   assert.equal((await brief('blame', { ...a, view: true })).lines.length, 8000); assert.ok((await read('file', a)).text.length > 300000);
   await repo.act('undoCommit'); await repo.act('unstageAll'); await repo.act('discard', { paths: (await state()).changes.map(c => c.path) });
 });
+test('thousands of long paths at once', async () => {
+  const deep = 'many/' + 'long-folder-name-'.repeat(4), names = Array.from({ length: 1200 }, (_, i) => `${deep}/file-${i}.txt`); mkdirSync(join(dir, deep), { recursive: true }); for (const n of names) writeFileSync(join(dir, n), '');
+  await repo.act('stage', { paths: names }); assert.equal((await state()).changes.filter(c => c.x === 'A').length, 1200); await repo.act('unstage', { paths: names }); assert.equal((await state()).changes.filter(c => c.y === '?').length, 1200);
+  await repo.act('discard', { paths: names }); assert.equal((await state()).changes.length, 0);
+});
 test('reading never downloads, and merges can be cherry-picked', async () => {
   const { read } = await import('../server/api.mjs'); assert.deepEqual(await read('open', { target: 'https://example.invalid/a/b' }), { clone: 'a/b' }); await assert.rejects(read('state', { repo: 'https://example.invalid/a/b' }), /gitly_open/); assert.ok(!existsSync(join(tmp, 'home', 'repos', 'example.invalid')));
   await repo.act('branchCreate', { name: 'side' }); put('side.txt', 's'); await repo.act('stageAll'); await repo.act('commit', { message: 'side' }); await repo.act('switch', { name: 'main' }); put('m.txt', 'm'); await repo.act('stageAll'); await repo.act('commit', { message: 'm' });
