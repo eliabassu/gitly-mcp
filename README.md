@@ -195,7 +195,7 @@ The bar over the city shows eight themes. One click changes everything: colours,
 Press **Customize** (or the C key) to mix your own:
 
 - **Themes:** save your look under a name, copy it as text for a friend, or add one that a friend copied for you. **Surprise me** mixes a new look, and **Undo** brings the last one back.
-- **City:** any city style with any colours, building height, outlines and background effects.
+- **City:** any city style with any colours, platform size, building height, outlines and background effects.
 - **People:** who lives in the city, how many, how big, and which trains they take. With **Code variables** they are named after variables and functions in your files, and a click on one opens its file. That option needs the full git client, because the skill's page holds no file contents.
 - **Colours** and **Panels:** every colour, and the style of the panels and buttons.
 
