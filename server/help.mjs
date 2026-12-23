@@ -8,8 +8,10 @@ import { GitError, HOME, run } from './git.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..'), FILE = join(HOME, 'update.json'), DAY = 864e5;
 const PAGE = 'https://github.com/eliabassu/gitly-mcp', SOURCE = process.env.GITLY_SOURCE || PAGE + '.git';
-const onDisk = () => JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version;
-export const VERSION = onDisk();
+const readVersion = () => JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version;
+export const VERSION = readVersion();
+// While git installs an update this file can be missing or half written for a moment.
+const onDisk = () => { try { return readVersion(); } catch { return VERSION; } };
 const GUIDE = readFileSync(join(ROOT, 'docs', 'GUIDE.md'), 'utf8');
 const checkout = existsSync(join(ROOT, '.git'));
 
