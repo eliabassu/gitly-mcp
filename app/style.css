@@ -38,6 +38,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 #repo::after,#branch::after{content:"";display:inline-block;margin-left:8px;border:5px solid transparent;border-top-color:currentColor;transform:translateY(2px)}
 #sync{padding:0 14px 10px;display:grid;gap:6px}
 #branch{display:flex;align-items:center;justify-content:space-between;text-align:left}#branch span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.snap #sync .row,.snap #tab-changes{display:none}.snap #repo{cursor:default}.snap #repo::after{display:none}.snap #tabs{grid-template-columns:repeat(3,1fr)}.snap #tab-history{border-left:0}
 #doing{padding:8px 14px;background:var(--accent);color:var(--on);font-weight:600;display:flex;align-items:center;gap:10px;justify-content:space-between}#doing button{color:var(--text)}
 #tabs{display:grid;grid-template-columns:repeat(4,1fr);border-block:3px solid var(--line)}
 #tabs button{border:0;border-radius:0;padding:4px 2px;min-height:42px}#tabs button+button{border-left:2px solid var(--line)}
