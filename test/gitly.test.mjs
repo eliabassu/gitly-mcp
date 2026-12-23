@@ -13,8 +13,9 @@ const { openRepo, parseLink } = await import('../server/git.mjs');
 const { startWeb } = await import('../server/web.mjs');
 const sh = (cwd, ...a) => execFileSync('git', a, { cwd, encoding: 'utf8', stdio: 'pipe' }).trim();
 const up = join(tmp, 'up.git'), dir = join(tmp, 'work'); mkdirSync(up); sh(up, 'init', '-q', '--bare', '-b', 'main');
-mkdirSync(dir); sh(dir, 'init', '-q', '-b', 'main'); sh(dir, 'config', 'user.name', 'T'); sh(dir, 'config', 'user.email', 't@e.x'); sh(dir, 'config', 'commit.gpgsign', 'false'); sh(dir, 'remote', 'add', 'origin', up);
+mkdirSync(dir); sh(dir, 'init', '-q', '-b', 'main'); sh(dir, 'config', 'user.name', 'T'); sh(dir, 'config', 'user.email', 't@e.x'); sh(dir, 'config', 'commit.gpgsign', 'false'); sh(dir, 'config', 'core.autocrlf', 'false'); sh(dir, 'remote', 'add', 'origin', up);
 const put = (f, t) => { mkdirSync(dirname(join(dir, f)), { recursive: true }); writeFileSync(join(dir, f), t); };
+const ODD = `src/über uns [x]${process.platform === 'win32' ? '' : '*'}.txt`; // Windows does not allow * in names
 const { repo } = await openRepo(dir), state = () => { repo.cache = null; return repo.snapshot(); }, paths = s => s.changes.map(c => c.x + c.y + ' ' + c.path);
 after(() => setTimeout(() => process.exit(), 50));
 
@@ -25,9 +26,9 @@ test('a repo without commits works', async () => {
   await repo.act('stage', { paths: ['a.txt'] }); await repo.act('commit', { message: 'first' }); assert.equal((await state()).changes.length, 0);
 });
 test('stage, unstage, amend, undo, odd names', async () => {
-  put('src/über uns [x]*.txt', 'hi\n'); put('a.txt', 'one\ntwo\n');
-  await repo.act('stage', { paths: ['src/über uns [x]*.txt'] }); assert.deepEqual(paths(await state()).sort(), ['.M a.txt', 'A. src/über uns [x]*.txt']);
-  assert.match((await repo.diff({ kind: 'unstaged', path: 'a.txt' })).text, /\+two/); assert.match((await repo.diff({ kind: 'staged', path: 'src/über uns [x]*.txt' })).text, /\+hi/);
+  put(ODD, 'hi\n'); put('a.txt', 'one\ntwo\n');
+  await repo.act('stage', { paths: [ODD] }); assert.deepEqual(paths(await state()).sort(), ['.M a.txt', 'A. ' + ODD]);
+  assert.match((await repo.diff({ kind: 'unstaged', path: 'a.txt' })).text, /\+two/); assert.match((await repo.diff({ kind: 'staged', path: ODD })).text, /\+hi/);
   await repo.act('commit', { message: 'second\n\nbody $(x) `y`' }); let c = await repo.commit({ hash: 'HEAD' }); assert.equal(c.message, 'second\n\nbody $(x) `y`'); assert.equal(c.files[0].add, 1);
   await repo.act('commit', { message: 'renamed', amend: true }); assert.equal((await repo.log()).commits[0].s, 'renamed');
   await repo.act('undoCommit'); assert.equal((await repo.log()).commits.length, 1); await repo.act('unstageAll'); await repo.act('stageAll'); await repo.act('commit', { message: 'second' });
@@ -48,10 +49,15 @@ test('branches, merge conflicts, abort, push, pull, stash', async () => {
   put('s.txt', 's'); await repo.act('stash', { message: 'wip' }); assert.equal((await state()).stashes.length, 1); await repo.act('stashApply', { index: 0 }); assert.deepEqual(paths(await state()), ['.? s.txt']); await repo.act('discard', { paths: ['s.txt'] });
 });
 test('the signature changes when a file is edited twice', async () => { put('a.txt', 'v1'); const a = (await state()).sig; await new Promise(r => setTimeout(r, 20)); put('a.txt', 'v2'); assert.notEqual((await state()).sig, a); await repo.act('discard', { paths: ['a.txt'] }); });
-test('bad input is refused', async () => {
+test('bad input is refused', async t => {
   await assert.rejects(repo.act('switch', { name: '--orphan' }), /valid name/); await assert.rejects(repo.log({ ref: '--output=/tmp/x' }), /valid name/); await assert.rejects(repo.act('stage', { paths: [] })); await assert.rejects(repo.act('rm'), /Unknown/);
-  writeFileSync(join(tmp, 'secret'), 'no'); await assert.rejects(repo.file({ path: '../secret' }), /outside/); await assert.rejects(repo.file({ path: '.git/config' }), /outside/); symlinkSync(join(tmp, 'secret'), join(dir, 'link')); await assert.rejects(repo.file({ path: 'link' }), /outside/); await repo.act('discard', { paths: ['link'] });
+  writeFileSync(join(tmp, 'secret'), 'no'); await assert.rejects(repo.file({ path: '../secret' }), /outside/); await assert.rejects(repo.file({ path: '.git/config' }), /outside/);
   await assert.rejects(openRepo(tmp), /not a git repo/); await assert.rejects(openRepo('ext::sh -c id'));
+  await t.test('a link out of the repo', async t => {
+    // Windows only allows symlinks with admin rights or developer mode.
+    try { symlinkSync(join(tmp, 'secret'), join(dir, 'link')); } catch (e) { if (process.platform === 'win32' && e.code === 'EPERM') return t.skip('symlinks are not allowed here'); throw e; }
+    await assert.rejects(repo.file({ path: 'link' }), /outside/); await repo.act('discard', { paths: ['link'] });
+  });
 });
 test('repo links', () => {
   assert.equal(parseLink('github.com/a/b').url, 'https://github.com/a/b.git'); assert.equal(parseLink('https://github.com/a/b/tree/main/src').path, 'a/b'); assert.equal(parseLink('git@github.com:a/b.git').path, 'a/b'); assert.equal(parseLink('http://x.y/a/b'), null);
@@ -61,6 +67,19 @@ test('the local page needs the secret', async () => {
   const url = await startWeb(), u = new URL(url), t = u.searchParams.get('t'), api = (h, b = { kind: 'read', op: 'hello' }) => fetch(u.origin + '/api', { method: 'POST', headers: h, body: JSON.stringify(b) });
   assert.equal((await fetch(u.origin)).status, 403); assert.equal((await api({})).status, 403); assert.equal((await api({ 'x-gitly': t })).status, 200); const html = await (await fetch(url)).text(); assert.ok(html.includes(t) && !html.includes('/*APP*/'));
   const { request } = await import('node:http'); const code = await new Promise(r => request({ host: '127.0.0.1', port: u.port, path: '/?t=' + t, headers: { host: 'evil.example' } }, x => r(x.statusCode)).end()); assert.equal(code, 403);
+});
+test('writes never guess the repo', async () => {
+  const { open, read, write } = await import('../server/api.mjs'), home = join(tmp, 'home'); mkdirSync(home, { recursive: true });
+  // A new process that only knows the repo from the recent list and from its working folder.
+  writeFileSync(join(home, 'config.json'), JSON.stringify({ recent: [dir], settings: {} })); put('w.txt', 'w');
+  const p = spawn(process.execPath, [entry], { cwd: dir, env: { ...process.env, GITLY_PORT: '0' } }), wait = new Map(); let buf = '', id = 0;
+  p.stdout.on('data', d => { buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { const m = JSON.parse(buf.slice(0, i)); buf = buf.slice(i + 1); wait.get(m.id)?.(m.result); } });
+  const tool = (name, args) => new Promise(r => { wait.set(++id, r); p.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method: 'tools/call', params: { name, arguments: args } }) + '\n'); });
+  assert.ok(!(await tool('gitly_read', { op: 'state' })).isError);
+  const no = await tool('gitly_write', { op: 'stageAll' }); assert.equal(no.isError, true); assert.match(no.content[0].text, /No repo is open/); assert.ok(paths(await state()).includes('.? w.txt'));
+  const named = await tool('gitly_write', { op: 'stageAll', args: { repo: dir } }); assert.equal(JSON.parse(named.content[0].text).repo, dir); p.kill();
+  await assert.rejects(write('unstageAll'), /No repo is open/); await read('state', { repo: dir }); await assert.rejects(write('unstageAll'), /No repo is open/);
+  await open(dir); assert.equal((await write('unstageAll')).repo, dir); await repo.act('discard', { paths: ['w.txt'] });
 });
 test('MCP over stdio', async () => {
   const p = spawn(process.execPath, [entry], { cwd: dir, env: { ...process.env, GITLY_PORT: '0' } }), wait = new Map(); let buf = '', id = 0;
