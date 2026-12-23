@@ -2,6 +2,7 @@
   "name": "gitly",
   "version": "1.0.0",
   "description": "Your git repo as a 3D neural city: an MCP server and a full git client.",
+  "license": "MIT",
   "type": "module",
   "private": true,
   "bin": { "gitly": "server/index.mjs" },
