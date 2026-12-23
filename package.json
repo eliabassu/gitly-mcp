@@ -6,5 +6,5 @@
   "private": true,
   "bin": { "gitly": "server/index.mjs" },
   "engines": { "node": ">=18" },
-  "scripts": { "start": "node server/index.mjs --web", "test": "node --test test/gitly.test.mjs", "build:page": "node server/build-page.mjs" }
+  "scripts": { "start": "node server/index.mjs --web", "test": "node --test test/gitly.test.mjs", "build:page": "node server/build-page.mjs", "build:skill": "npm run build:page && git -c core.autocrlf=false archive --format=zip --prefix=gitly/ -o gitly-skill.zip HEAD:plugin/skills/gitly" }
 }
