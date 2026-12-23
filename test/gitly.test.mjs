@@ -81,6 +81,7 @@ test('setup, docs and commands', async () => {
   let s = await g.help({ topic: 'setup' }); assert.match(s, /1\. \[done\]/); assert.match(s, /2\. \[to do\][^]*git config --global user\.name/); assert.match(s, /3\. \[to do\]/); assert.match(s, /4\. \[to do\]/);
   const o = await g.ask('initialize', { capabilities: { extensions: { 'io.modelcontextprotocol/ui': {} } } }); assert.ok(o.result.capabilities.prompts);
   const open = async () => (await g.ask('tools/call', { name: 'gitly_open', arguments: { target: dir } })).result.content[0].text; assert.match(await open(), /first repo opened/); assert.doesNotMatch(await open(), /first repo opened/);
+  const k = start(entry, dir, { GITLY_HOME: join(tmp, 'home-k') }); s = await k.help({ topic: 'setup' }); assert.match(s, /3\. \[to do\] A repo is open\. Not in this session/); k.stop();
   s = await g.help({ topic: 'setup' }); assert.match(s, /2\. \[done\]/); assert.match(s, /3\. \[done\]/); assert.ok(!s.includes('t@e.x'));
   assert.match(await g.help({ topic: 'docs' }), /# Gitly guide/); assert.match(await g.help({ topic: 'nope' }), /Use setup/);
   assert.deepEqual((await g.ask('prompts/list')).result.prompts.map(p => p.name), ['setup', 'docs', 'auto-update']);
@@ -99,7 +100,10 @@ test('auto-update', async () => {
   sh(rel, 'commit', '-q', '--allow-empty', '-m', 'not released');
   assert.match(await g.help({ topic: 'auto-update', set: 'check' }), /9\.10\.0 is out/); assert.notEqual(version(clone), '9.10.0');
   const readme = join(clone, 'docs', 'GUIDE.md'), before = readFileSync(readme); writeFileSync(readme, 'mine'); assert.match(await g.help({ topic: 'auto-update', set: 'now' }), /changes of its own/); assert.equal(readFileSync(readme, 'utf8'), 'mine'); writeFileSync(readme, before);
-  g.stop(); const c = on(copy); assert.match(await c.help({ topic: 'auto-update', set: 'on' }), /is on[^]*releases\/tag\/v9\.10\.0/); c.stop();
+  await g.ask('initialize', {}); const page = async () => (await g.ask('resources/read', { uri: 'ui://gitly/city.html' })).result.contents[0].text, app = join(clone, 'app', 'app.js'), code = readFileSync(app, 'utf8');
+  writeFileSync(app, 'NEWER'); assert.ok(!(await page()).includes('NEWER')); writeFileSync(app, code);
+  g.stop(); const broken = start(join(clone, 'server', 'index.mjs'), dir, { ...env, GITLY_SOURCE: join(tmp, 'gone') }); assert.match(await broken.help({ topic: 'auto-update', set: 'on' }), /did not work/); assert.match(await broken.help({ topic: 'setup' }), /did not work/); broken.stop();
+  const c = on(copy); assert.match(await c.help({ topic: 'auto-update', set: 'on' }), /is on[^]*releases\/tag\/v9\.10\.0/); c.stop();
   // A day later the next start installs it by itself.
   writeFileSync(join(env.GITLY_HOME, 'update.json'), JSON.stringify({ auto: true, checked: 1 })); g = on(clone); await g.ask('initialize', {});
   for (let i = 0; i < 100 && version(clone) !== '9.10.0'; i++) await new Promise(r => setTimeout(r, 100));
