@@ -27,7 +27,7 @@ export function startWeb() {
     });
     const ready = () => ok(`http://127.0.0.1:${srv.address().port}/?t=${token}`);
     srv.once('error', () => { srv.once('error', fail); srv.listen(0, '127.0.0.1', ready); });
-    srv.listen(+process.env.GITLY_PORT || 4923, '127.0.0.1', ready);
+    srv.listen(+(process.env.GITLY_PORT ?? 4923) || 0, '127.0.0.1', ready);
   }));
 }
 export function openBrowser(u) {

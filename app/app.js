@@ -63,8 +63,10 @@ const city = makeCity({ canvas: $('c'), tags: $('tags'), say: $('say'),
 
 let toastT; const toast = (t, bad) => { const e = $('toast'); e.textContent = t; e.className = 'box' + (bad ? ' bad' : ''); e.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => e.hidden = true, bad ? 9000 : 3200); };
 const fail = e => { console.warn(e); toast(e.message || String(e), true); };
-const ask = (title, text, { input, value = '', yes = 'OK' } = {}) => new Promise(done => { const d = $('ask'), i = $('askin'); q('h2', d).textContent = title; q('p', d).textContent = text; q('p', d).hidden = !text; i.hidden = !input; i.required = !!input; i.value = value; i.placeholder = input || ''; q('.hot', d).textContent = yes; d.returnValue = 'no'; d.onclose = () => done(d.returnValue === 'yes' ? (input ? i.value.trim() : true) : null); d.showModal(); if (input) i.select(); });
-$('ask').querySelector('form').onkeydown = e => { if (e.key === 'Enter' && e.target.id === 'askin') { e.preventDefault(); if (e.target.value.trim()) $('ask').close('yes'); } };
+const ask = (title, text, { input, value = '', yes = 'OK' } = {}) => new Promise(done => { const d = $('ask'), i = $('askin'); q('h2', d).textContent = title; q('p', d).textContent = text; q('p', d).hidden = !text; i.hidden = !input; i.value = value; i.placeholder = input || ''; q('.hot', d).textContent = yes; d.returnValue = 'no'; d.onclose = () => done(d.returnValue === 'yes' ? (input ? i.value.trim() : true) : null); d.showModal(); input ? i.select() : $('askno').focus(); });
+// No form elements anywhere: a sandboxed chat view may not allow them, and then their buttons do nothing.
+const yes = () => { const i = $('askin'); i.hidden || i.value.trim() ? $('ask').close('yes') : i.focus(); };
+$('askyes').onclick = yes; $('askno').onclick = () => $('ask').close('no'); $('askin').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); yes(); } };
 
 /** Runs a git action, then refreshes. Returns true when it worked. */
 async function act(op, args, done) {
@@ -92,15 +94,17 @@ let opening = 0;
 async function openRepo(target) {
   const me = ++opening; $('hint').textContent = 'Opening…';
   try {
-    let r; for (;;) { r = await call('read', 'open', { target }); if (me !== opening) return; if (!r.cloning) break; $('start').hidden = false; $('hint').textContent = `Downloading ${r.cloning}\n${r.progress}`; await new Promise(x => setTimeout(x, 1200)); if (me !== opening) return; }
+    let r; for (;;) { r = await call('read', 'open', { target }); if (me !== opening) return; if (r.clone) { await call('write', 'clone', { target }); if (me !== opening) return; continue; } if (!r.cloning) break; $('start').hidden = false; $('hint').textContent = `Downloading ${r.cloning}\n${r.progress}`; await new Promise(x => setTimeout(x, 1200)); if (me !== opening) return; }
     epoch++; repo = r.repo; state = null; cityRev = null; Object.assign(hist, { commits: [], q: '', ref: '', path: '' }); fileFilter = ''; fileList = null; message = ''; amend = false; picked = null; closeDrawer(); $('start').hidden = true; await refresh(true);
   } catch (e) { if (me !== opening) return; showStart(e.message); }
 }
+const FIRST = ['Paste the folder of a repo, or a link to one, and press Open.', 'Click a building to read a file, or a ball on the rail to see a commit.', 'Use the Changes tab to stage, commit and push.', 'Something missing? Tell Claude "Set up Gitly".'];
 async function showStart(hint) {
   $('start').hidden = false; $('hint').textContent = hint || 'Open a folder on this computer, or paste a repo link.'; $('startx').hidden = !repo; $('recent').replaceChildren();
-  try { const h = await call('read', 'hello', {}); $('recent').replaceChildren(...h.recent.map(r => btn(r, () => openRepo(r)))); } catch { /* offline: the hint says so */ }
+  try { const h = await call('read', 'hello', {}); $('recent').replaceChildren(...h.recent.length ? h.recent.map(r => btn(r, () => openRepo(r))) : [el('h2', { textContent: 'First steps' }), el('ol', {}, ...FIRST.map(t => el('li', { textContent: t })))]); } catch { /* offline: the hint says so */ }
 }
-$('openform').onsubmit = e => { e.preventDefault(); const t = $('target').value.trim(); if (t) openRepo(t); };
+const openIt = () => { const t = $('target').value.trim(); if (t) openRepo(t); };
+$('openit').onclick = openIt; $('target').onkeydown = e => { if (e.key === 'Enter') openIt(); };
 $('startx').onclick = () => { opening++; $('start').hidden = true; };
 $('repo').onclick = () => showStart();
 
@@ -287,7 +291,7 @@ if (innerWidth <= 820) document.body.classList.add('nopanel');
 const SETUP = 'This page shows the repos on your computer through the Gitly server.\n\n1. Install gitly.mcpb in the Claude desktop app (Settings, Extensions).\n2. Open this page in the Claude desktop app and allow Gitly when asked.';
 async function start() {
   paint(); insets(); city.settings(S);
-  try { call = await links[MODE](); const h = await call('read', 'hello', {}); S = clean(h.settings); paint(); city.settings(S); focusN = h.focus || 0; if (opening) return; if (h.repo) await openRepo(h.repo); else await showStart(); }
+  try { const link = await links[MODE](); call = (kind, op, args) => link(kind, op, { ...args, view: true }); const h = await call('read', 'hello', {}); S = clean(h.settings); paint(); city.settings(S); focusN = h.focus || 0; if (opening) return; if (h.repo) await openRepo(h.repo); else await showStart(); }
   catch (e) { $('start').hidden = false; $('hint').textContent = MODE === 'page' && (e.offline || !call) ? SETUP : e.message; $('openform').hidden = true; if (!q('#again')) $('recent').append(btn('Try again', () => { $('openform').hidden = false; $('recent').replaceChildren(); start(); }, 'hot', { id: 'again' })); return; }
   if (!start.on) { start.on = true; poll(); }
 }

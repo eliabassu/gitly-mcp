@@ -82,8 +82,8 @@ input[type=color]{width:52px;padding:2px;min-height:36px;height:36px;flex:none;c
 #when{flex:none;font-weight:700}
 #grip{position:fixed;left:14px;bottom:20px;z-index:4;min-height:56px;display:none}.nopanel #grip{display:block}
 #start{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px;background:color-mix(in srgb,var(--sky) 55%,transparent);overflow:auto}#start>div{width:min(560px,100%);padding:22px;display:grid;gap:14px}#start h1{font-size:52px}#start p{margin:0;white-space:pre-line}
-#openform{display:flex;gap:8px}#recent{display:grid;gap:6px}#recent button{text-align:left;overflow:hidden}
-dialog{color:var(--text);padding:20px;width:min(430px,calc(100vw - 32px))}dialog::backdrop{background:#0007}dialog form{display:grid;gap:12px}dialog h2{font-size:28px}dialog p{margin:0;white-space:pre-line;overflow-wrap:anywhere}
+#openform{display:flex;gap:8px}#recent{display:grid;gap:6px}#recent button{text-align:left;overflow:hidden}#recent h2{margin:0;font-size:24px}#recent ol{margin:0;padding-left:22px;display:grid;gap:6px}
+dialog{color:var(--text);padding:20px;width:min(430px,calc(100vw - 32px))}dialog::backdrop{background:#0007}dialog>div{display:grid;gap:12px}dialog h2{font-size:28px}dialog p{margin:0;white-space:pre-line;overflow-wrap:anywhere}
 #toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:30;padding:10px 16px;max-width:min(560px,calc(100vw - 32px));font-weight:600;white-space:pre-line;overflow-wrap:anywhere;max-height:40vh;overflow:auto}#toast.bad{background:var(--accent);color:var(--on)}
 @media(max-width:1080px){#drawer{left:408px;width:auto}}
 @media(max-width:820px){

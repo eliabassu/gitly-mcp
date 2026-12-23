@@ -1,3 +1,10 @@
 dist
 test
 *.mcpb
+.claude
+.github
+.impeccable
+docs/images
+.vs
+.git
+node_modules
