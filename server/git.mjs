@@ -101,9 +101,9 @@ export class Repo {
   }
   async gitDir() { return (this.gd ||= resolve(this.root, (await this.git(['rev-parse', '--git-dir'])).trim())); }
 
-  async rev(autoFetch) {
+  async rev(autoFetch, follow) {
     // Repos opened by link follow the remote. Local repos only do so when auto-fetch is switched on.
-    const gap = this.managed ? 60000 : autoFetch > 0 ? autoFetch * 60000 : 0;
+    const gap = !follow ? 0 : this.managed ? 60000 : autoFetch > 0 ? autoFetch * 60000 : 0;
     if (gap && !this.fetching && Date.now() - this.fetched > gap) {
       this.fetched = Date.now();
       this.fetching = this.write(['fetch', '--all', '--prune', '--quiet']).then(async () => {
@@ -165,22 +165,22 @@ export class Repo {
     if (!real.startsWith(base) || real.slice(base.length).split(sep)[0].toLowerCase() === '.git') throw new GitError('That file is outside the repo.');
     return real;
   }
-  async file({ path, ref: r }) {
+  async file({ path, ref: r, all }) {
     let buf;
     if (r) buf = Buffer.from(await this.git(['show', `${ref(r)}:${need(path, 'file')}`]));
     else { const real = this.inside(path); if (statSync(real).size > 2 << 20) return { text: '', big: true }; buf = await readFile(real); }
     if (buf.subarray(0, 8000).includes(0)) return { text: '', binary: true };
-    return { text: buf.toString('utf8').slice(0, 600000), cut: buf.length > 600000 };
+    return all ? { text: buf.toString('utf8') } : { text: buf.toString('utf8').slice(0, 600000), cut: buf.length > 600000 };
   }
-  async files() { const l = (await this.git(['ls-files', '-z', '-c', '-o', '--exclude-standard'])).split('\0').filter(Boolean); const u = [...new Set(l)].sort(); return { files: u.slice(0, 20000), total: u.length }; }
-  async blame({ path }) {
+  async files({ under, all } = {}) { const l = (await this.git(['ls-files', '-z', '-c', '-o', '--exclude-standard'])).split('\0').filter(Boolean); const u = [...new Set(l)].filter(p => !under || p.startsWith(under)).sort(); return { files: all ? u : u.slice(0, 20000), total: u.length }; }
+  async blame({ path, all }) {
     const out = await this.git(['blame', '--line-porcelain', '--', need(path, 'file')]), lines = []; let c = {};
     for (const l of out.split('\n')) {
       if (l[0] === '\t') { lines.push({ ...c, t: l.slice(1) }); continue; }
       const m = /^([0-9a-f]{40}) /.exec(l); if (m) c = { h: m[1] };
       else if (l.startsWith('author ')) c.a = l.slice(7); else if (l.startsWith('author-time ')) c.d = +l.slice(12) * 1000; else if (l.startsWith('summary ')) c.s = l.slice(8);
     }
-    return { lines: lines.slice(0, 8000), cut: lines.length > 8000 };
+    return all ? { lines } : { lines: lines.slice(0, 8000), cut: lines.length > 8000 };
   }
 
   /* ---------- data for the 3D city ---------- */
@@ -250,7 +250,7 @@ export class Repo {
       case 'tagCreate': return w('tag', ref(a.name), ...(a.from ? [ref(a.from)] : []));
       case 'merge': return w('merge', '--no-edit', ref(a.name));
       case 'revert': return w('revert', '--no-edit', ...((await this.commit({ hash: a.hash })).p.length > 1 ? ['-m', '1'] : []), ref(a.hash));
-      case 'cherryPick': return w('cherry-pick', ref(a.hash));
+      case 'cherryPick': return w('cherry-pick', ...((await this.commit({ hash: a.hash })).p.length > 1 ? ['-m', '1'] : []), ref(a.hash));
       case 'abort': { const d = (await snap()).doing; if (!d) throw new GitError('Nothing to abort.'); return w(d, '--abort'); }
       case 'fetch': this.fetched = Date.now(); return w('fetch', '--all', '--prune');
       case 'pull': return a.merge ? w('pull', '--no-rebase', '--no-edit') : w('pull', '--ff-only');
@@ -284,8 +284,8 @@ export function parseLink(t) {
   return { url: `https://${x.host}/${p}.git`, host: x.host.replace(/[^\w.-]/g, '_'), path: p };
 }
 
-/** Opens a folder or a link. A link that is still downloading returns { cloning }. */
-export async function openRepo(target) {
+/** Opens a folder or a link. A link that is still downloading returns { cloning }. Without clone, a link that is not on this computer yet returns { clone }. */
+export async function openRepo(target, { clone } = {}) {
   need(target, 'folder or link');
   const link = parseLink(target);
   let dir = link ? join(CLONES, link.host, ...link.path.split('/')) : resolve(target.replace(/^~(?=$|[\\/])/, homedir()).replace(/^"|"$/g, ''));
@@ -294,6 +294,7 @@ export async function openRepo(target) {
     if (c?.error) { clones.delete(dir); throw new GitError(c.error); }
     if (c && !c.done) return { cloning: link.path, progress: c.progress };
     if (!existsSync(join(dir, '.git'))) {
+      if (!clone) return { clone: link.path };
       const job = { progress: 'Connecting' }; clones.set(dir, job); mkdirSync(dirname(dir), { recursive: true });
       const tmp = dir + '.part'; rmSync(tmp, { recursive: true, force: true });
       run(CLONES, ['clone', '--progress', '--', link.url, tmp], { timeout: 1800000, env: { GIT_ALLOW_PROTOCOL: 'https:ssh' }, onErr: d => { const m = [...d.matchAll(/(Receiving objects|Resolving deltas|Updating files): +(\d+)%/g)].pop(); if (m) job.progress = `${m[1]} ${m[2]}%`; } })

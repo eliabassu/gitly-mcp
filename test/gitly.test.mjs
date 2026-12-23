@@ -69,11 +69,11 @@ test('the local page needs the secret', async () => {
   const { request } = await import('node:http'); const code = await new Promise(r => request({ host: '127.0.0.1', port: u.port, path: '/?t=' + t, headers: { host: 'evil.example' } }, x => r(x.statusCode)).end()); assert.equal(code, 403);
 });
 /** A Gitly process to talk to. */
-function start(file, cwd, env = {}) {
+function start(file, cwd, env = {}, onAsk) {
   const p = spawn(process.execPath, [file], { cwd, env: { ...process.env, GITLY_PORT: '0', ...env } }), wait = new Map(); let buf = '', id = 0;
-  p.stdout.on('data', d => { buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { const m = JSON.parse(buf.slice(0, i)); buf = buf.slice(i + 1); wait.get(m.id)?.(m); } });
+  p.stdout.on('data', d => { buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { const m = JSON.parse(buf.slice(0, i)); buf = buf.slice(i + 1); if (m.method) p.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: m.id, result: onAsk(m) }) + '\n'); else wait.get(m.id)?.(m); } });
   const ask = (method, params) => new Promise(r => { wait.set(++id, r); p.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n'); });
-  return { ask, help: async a => (await ask('tools/call', { name: 'gitly_help', arguments: a })).result.content[0].text, stop: () => p.kill() };
+  return { ask, tool: async (name, args) => { const r = (await ask('tools/call', { name, arguments: args })).result; return { bad: !!r.isError, t: r.content[0].text }; }, help: async a => (await ask('tools/call', { name: 'gitly_help', arguments: a })).result.content[0].text, stop: () => p.kill() };
 }
 test('setup, docs and commands', async () => {
   const none = join(tmp, 'none'), cfg = join(tmp, 'gitconfig'); mkdirSync(none); writeFileSync(cfg, '');
@@ -109,6 +109,32 @@ test('auto-update', async () => {
   for (let i = 0; i < 100 && version(clone) !== '9.10.0'; i++) await new Promise(r => setTimeout(r, 100));
   assert.equal(version(clone), '9.10.0'); assert.equal(sh(clone, 'rev-parse', 'HEAD'), sh(rel, 'rev-parse', 'v9.10.0')); assert.match(await g.help({ topic: 'auto-update' }), /Restart Claude/);
   assert.match(await g.help({ topic: 'auto-update', set: 'off' }), /is off/); g.stop();
+});
+test('things that cannot be undone need a yes', async () => {
+  const lost = join(dir, 'lost.txt'), args = { repo: dir, paths: ['lost.txt'] }; put('lost.txt', 'x');
+  let g = start(entry, dir, { GITLY_HOME: join(tmp, 'home-a') }); await g.ask('initialize', { capabilities: {} });
+  let r = await g.tool('gitly_write', { op: 'discard', args }); assert.ok(r.bad); assert.match(r.t, /Nothing was changed[^]*lost\.txt \(new, will be deleted\)[^]*confirm: true/); assert.ok(existsSync(lost));
+  assert.ok(!(await g.tool('gitly_write', { op: 'discard', args: { ...args, confirm: true } })).bad); assert.ok(!existsSync(lost)); g.stop();
+  put('lost.txt', 'x'); let answer = 'decline', seen = [];
+  g = start(entry, dir, { GITLY_HOME: join(tmp, 'home-a') }, m => { seen.push(m); return { action: answer }; }); await g.ask('initialize', { capabilities: { elicitation: {} } });
+  r = await g.tool('gitly_write', { op: 'discard', args: { ...args, confirm: true } }); assert.ok(r.bad); assert.match(r.t, /did not agree/); assert.ok(existsSync(lost)); assert.equal(seen[0].method, 'elicitation/create'); assert.match(seen[0].params.message, /lost\.txt/);
+  assert.ok(!(await g.tool('gitly_write', { op: 'stage', args })).bad); assert.equal(seen.length, 1); await g.tool('gitly_write', { op: 'unstage', args });
+  answer = 'accept'; assert.ok(!(await g.tool('gitly_write', { op: 'discard', args })).bad); assert.ok(!existsSync(lost)); g.stop();
+});
+test('answers for the model come in portions', async () => {
+  const { brief, read } = await import('../server/api.mjs'), size = x => JSON.stringify(x).length; put('big/long.txt', Array.from({ length: 30000 }, (_, i) => 'line ' + (i + 1)).join('\n') + '\n'); put('big/wide.txt', 'w'.repeat(900000));
+  for (let i = 0; i < 1500; i++) writeFileSync(join(dir, 'big', 'f' + i), ''); await repo.act('stageAll'); await repo.act('commit', { message: 'big' });
+  const a = { repo: dir, path: 'big/long.txt' }; let all = [], start = 1; while (start) { const r = await brief('file', { ...a, start, lines: 5000 }); assert.ok(size(r) < 60000); assert.equal(r.total, 30000); all.push(...r.text.split('\n')); start = r.next; }
+  assert.equal(all.length, 30000); assert.equal(all[29999], 'line 30000');
+  for (const [op, o] of [['blame', a], ['file', a], ['file', { ...a, path: 'big/wide.txt' }], ['diff', { ...a, kind: 'commit', hash: 'HEAD' }], ['files', a], ['commit', { ...a, hash: 'HEAD' }], ['city', a], ['state', a]]) assert.ok(size(await brief(op, o)) < 60000, op);
+  assert.equal((await brief('blame', { ...a, start: 29999 })).lines[0].t, 'line 29999'); const f = await brief('files', { repo: dir, under: 'big/' }); assert.equal(f.total, 1502); assert.equal(f.next, 1001);
+  assert.equal((await brief('blame', { ...a, view: true })).lines.length, 8000); assert.ok((await read('file', a)).text.length > 300000);
+  await repo.act('undoCommit'); await repo.act('unstageAll'); await repo.act('discard', { paths: (await state()).changes.map(c => c.path) });
+});
+test('reading never downloads, and merges can be cherry-picked', async () => {
+  const { read } = await import('../server/api.mjs'); assert.deepEqual(await read('open', { target: 'https://example.invalid/a/b' }), { clone: 'a/b' }); await assert.rejects(read('state', { repo: 'https://example.invalid/a/b' }), /gitly_open/); assert.ok(!existsSync(join(tmp, 'home', 'repos', 'example.invalid')));
+  await repo.act('branchCreate', { name: 'side' }); put('side.txt', 's'); await repo.act('stageAll'); await repo.act('commit', { message: 'side' }); await repo.act('switch', { name: 'main' }); put('m.txt', 'm'); await repo.act('stageAll'); await repo.act('commit', { message: 'm' });
+  const base = sh(dir, 'rev-parse', 'HEAD'); await repo.act('merge', { name: 'side' }); const merge = sh(dir, 'rev-parse', 'HEAD'); await repo.act('branchCreate', { name: 'pick', from: base }); await repo.act('cherryPick', { hash: merge }); assert.ok(existsSync(join(dir, 'side.txt'))); await repo.act('switch', { name: 'main' });
 });
 test('writes never guess the repo', async () => {
   const { open, read, write } = await import('../server/api.mjs'), home = join(tmp, 'home'); mkdirSync(home, { recursive: true });

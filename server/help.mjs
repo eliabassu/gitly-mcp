@@ -39,12 +39,12 @@ export function updateNote() {
   if (!latest || !newer(latest, VERSION)) return '';
   return `Gitly ${latest} is out, this is ${VERSION}. ` + (checkout ? 'Say "Update Gitly now" to install it.' : `Download gitly.mcpb from ${PAGE}/releases/tag/v${latest} and install it over this one.`);
 }
-/** Runs at start. Checks once a day at most, and only when auto-update is on. */
 async function attempt(andInstall) {
   save({ checked: Date.now() });
   try { const v = await check(); if (andInstall && v && newer(v, onDisk())) await install(v); save({ error: '' }); return v; }
   catch (e) { const error = /not found|could not read Username|Authentication|terminal prompts|cannot prompt|Permission denied/i.test(e.message) ? 'This computer has no access to the Gitly repo on GitHub.' : e.message.slice(0, 300); save({ error }); throw new GitError(error); }
 }
+/** Runs at start. Checks once a day at most, and only when auto-update is on. */
 export async function autoUpdate() {
   const s = load(); if (!s.auto || Date.now() - s.checked < DAY) return;
   await attempt(true).catch(() => { /* kept in the file and shown by updateNote */ });
