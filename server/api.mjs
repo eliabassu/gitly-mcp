@@ -18,10 +18,11 @@ export async function open(target) {
   config.recent = [current, ...config.recent.filter(x => x !== current)].slice(0, 12); save();
   return r;
 }
+/** Without a target this falls back to the last used repo. That is fine for reading, but writes must not guess. */
 export async function repoOf(target) {
   for (const t of target ? [target] : [current, process.env.GITLY_REPO, process.cwd(), config.recent[0]]) {
     if (!t) continue;
-    try { const r = await openRepo(t); if (r.repo) { current ||= r.repo.root; return r.repo; } if (target) throw new GitError(`${r.cloning} is still downloading.`); } catch (e) { if (target) throw e; }
+    try { const r = await openRepo(t); if (r.repo) return r.repo; if (target) throw new GitError(`${r.cloning} is still downloading.`); } catch (e) { if (target) throw e; }
   }
   throw new GitError('No repo is open yet.');
 }
@@ -42,6 +43,7 @@ export async function write(op, a = {}) {
     config.settings = s; save(); return { ok: true };
   }
   if (op === 'forget') { config.recent = config.recent.filter(x => x !== a.target); save(); return { ok: true }; }
-  const repo = await repoOf(a.repo);
-  return { ok: true, out: await repo.act(op, a) };
+  if (!a.repo && !current) throw new GitError('No repo is open yet. Open one with gitly_open or give its folder as args.repo.');
+  const repo = await repoOf(a.repo || current);
+  return { ok: true, repo: repo.root, out: await repo.act(op, a) };
 }

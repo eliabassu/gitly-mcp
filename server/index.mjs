@@ -20,8 +20,8 @@ const TOOLS = [
     inputSchema: obj({ repo, file: str('Path inside the repo'), commit: str('Commit hash') }), annotations: { readOnlyHint: true } },
   { name: 'gitly_read', title: 'Read git data', description: 'Reads from the repo; the Gitly view uses it too. op: state (branch, changes, branches, stashes), log {ref,q,author,path,skip,limit}, commit {hash}, diff {kind: unstaged|staged|untracked|commit, path, hash}, file {path,ref}, files, blame {path}, city, rev, hello, open {target}.',
     inputSchema: obj({ op: { type: 'string', enum: ['state', 'log', 'commit', 'diff', 'file', 'files', 'blame', 'city', 'rev', 'hello', 'open'] }, args: { type: 'object', description: 'Options for op. repo picks another folder.' } }, ['op']), annotations: { readOnlyHint: true } },
-  { name: 'gitly_write', title: 'Change the repo', description: 'Runs a git action when the user asks for it, or when they click it in the Gitly view. op: stage|unstage|discard {paths}, stageAll, unstageAll, commit {message,amend}, undoCommit, switch {name,detach}, branchCreate {name,from}, branchRename {name,to}, branchDelete {name,force}, tagCreate {name,from}, merge {name}, revert|cherryPick {hash}, abort, fetch, pull {merge}, push, stash {message}, stashApply {index,keep}, stashDrop {index}, settings {settings}, forget {target}. discard, stashDrop and a forced branchDelete cannot be undone: confirm them with the user first.',
-    inputSchema: obj({ op: { type: 'string' }, args: { type: 'object', description: 'Options for op. repo picks another folder.' } }, ['op']), annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true } },
+  { name: 'gitly_write', title: 'Change the repo', description: 'Runs a git action when the user asks for it, or when they click it in the Gitly view. op: stage|unstage|discard {paths}, stageAll, unstageAll, commit {message,amend}, undoCommit, switch {name,detach}, branchCreate {name,from}, branchRename {name,to}, branchDelete {name,force}, tagCreate {name,from}, merge {name}, revert|cherryPick {hash}, abort, fetch, pull {merge}, push, stash {message}, stashApply {index,keep}, stashDrop {index}, settings {settings}, forget {target}. discard, stashDrop and a forced branchDelete cannot be undone: confirm them with the user first. Works on the repo opened with gitly_open, or on args.repo; the answer says which repo was changed.',
+    inputSchema: obj({ op: { type: 'string' }, args: { type: 'object', description: 'Options for op. repo is the folder of the repo; needed when none was opened.' } }, ['op']), annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true } },
 ];
 
 let hasUI = false;
@@ -36,7 +36,7 @@ async function call(name, a = {}) {
     setFocus({ repo: r.root, file: a.file, commit: hash }); return text('The Gitly view is moving there.');
   }
   if (name === 'gitly_open') {
-    let r = a.target ? await open(a.target) : { repo: await repoOf() };
+    let r = await open(a.target || (await repoOf()).root);
     for (let i = 0; r.cloning && i < 40; i++) { await new Promise(s => setTimeout(s, 1000)); r = await open(a.target); }
     const url = await startWeb(); if (a.browser || !hasUI) openBrowser(url);
     const where = hasUI ? 'The view is shown in the chat. It also runs in the browser at' : 'Opened in the browser:';
