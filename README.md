@@ -1,14 +1,25 @@
 # Gitly
 
-**Give Claude any git repo and get it back as a 3D city.** Gitly is a skill: you paste a repo link, Claude makes an artifact you can fly through, click and share. It works in Claude chat, Cowork and Claude Code.
+**A skill and MCP server for Claude that turns any git repo into a 3D city.** It is not an app or a website: you add it to Claude, then type `/gitly` and a repo link in your chat.
+
+![Trailer: /gitly and a repo link turn into a 3D city, then reviewing, committing and pushing a change, and the themes](docs/images/trailer.gif)
+
+Gitly comes in two parts. Most people only need the first one.
+
+| | Skill | MCP server |
+| --- | --- | --- |
+| **What it does** | Shows a repo as a 3D city you can fly through, click and share | Adds a full git client: review changes, commit, push and see live updates |
+| **Where it works** | Claude chat, Cowork and Claude Code | Claude desktop app, Claude Code and your browser |
+| **What you need** | A Claude account | Git on your computer |
+| **Get it** | **[Install the skill](#install-it)** | [Install the git client](#install-the-git-client) |
 
 ![A project shown as a city: folders are districts, files are buildings, and commits run along a rail with a colour for each branch](docs/images/city.jpg)
 
-*The screenshots show a made-up example project called trail-planner.*
+*The trailer and the screenshots show a made-up example project called trail-planner.*
 
 - **[Install it](#install-it)**
 - [Use it](#use-it)
-- [The full git client](#the-full-git-client)
+- [The full git client (MCP)](#the-full-git-client-mcp)
 - [Install the git client](#install-the-git-client)
 - [First steps](#first-steps)
 - [What you see](#what-you-see)
@@ -53,13 +64,13 @@ Start a **new chat**, paste this and send it:
 Show me https://github.com/expressjs/express with Gitly
 ```
 
-Wait a moment. Claude makes a page with a yellow 3D city. **If you see the city, you're done.**
+You can also type `/gitly` and the link. Wait a moment. Claude makes a page with a yellow 3D city. **If you see the city, you're done.**
 
 ### It doesn't work?
 
 | What happens | What to do |
 | --- | --- |
-| The download link shows an error page | There is no release yet. Try again later |
+| The download link shows an error page | Get `gitly-skill.zip` from the [releases page](https://github.com/eliabassu/gitly-mcp/releases) |
 | You have a folder instead of a ZIP file | Your browser unpacked it. Safari on a Mac does that. Right-click the `gitly` folder, choose Compress, and upload the new ZIP |
 | You can't find the upload button | Use a computer, not the phone app. If your account belongs to a company or school, an admin may have turned uploads off |
 | Claude says it can't run code | Open Settings, then Capabilities, and turn on **Code execution and file creation**. It can also be called **Create and edit files** |
@@ -82,7 +93,7 @@ A *repo* is a project folder with its history, often on GitHub. Tell Claude whic
 
 | You have | Do this |
 | --- | --- |
-| A link | "Show me https://github.com/owner/repo with Gitly" |
+| A link | `/gitly https://github.com/owner/repo`, or "Show me https://github.com/owner/repo with Gitly" |
 | A ZIP of a project | Add the ZIP to the chat and write "Show this with Gitly" |
 | A project open in Claude Code | "Make a Gitly city of this project" |
 
@@ -101,15 +112,15 @@ A *repo* is a project folder with its history, often on GitHub. Tell Claude whic
 - **A ZIP downloaded from GitHub has no history,** so the city then shows only the files.
 - **Links that are not from GitHub** may be blocked in chat. Use a ZIP instead.
 
-## The full git client
+## The full git client (MCP)
 
-**You can stop reading here.** Everything below is optional and for people who work with Git. If you also want to commit, branch, push and see live changes, install the Gitly server. It runs on your own computer and works in the Claude desktop app, in Claude Code and in your browser.
+**You can stop reading here.** Everything below is optional and for people who work with Git. If you also want to commit, branch, push and see live changes, install the Gitly MCP server. It runs on your own computer and works in the Claude desktop app, in Claude Code and in your browser.
 
 ### What you need
 
 - [Git](https://git-scm.com)
 - [Node.js](https://nodejs.org) 18 or newer, for Claude Code or for use without Claude
-- Windows, macOS or Linux. So far it has only been tested on Windows.
+- Windows, macOS or Linux. So far it has only been used on Windows. The automatic tests also pass on macOS and Linux.
 
 There are no npm packages to install.
 
