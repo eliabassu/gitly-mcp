@@ -90,8 +90,8 @@ A *repo* is a project folder with its history, often on GitHub. Tell Claude whic
 
 - Drag to turn it, scroll to zoom.
 - Click a building to see which commits changed that file.
-- Press **Play** to watch the project grow.
-- Open **Settings** to change the colours.
+- Press **Play** to watch the project grow like a short film. The menus step aside, and the button next to the date sets the speed.
+- Pick a theme in the bar at the top, or press **Customize** to change everything.
 
 **Good to know**
 
@@ -190,11 +190,27 @@ Search commits, follow the branch graph and open a commit to see its files. From
 
 ### Make it yours
 
-There are five themes, and you can change every colour, the building height and how much is shown.
+The bar over the city shows four themes. One click changes everything: buildings, people, trains, panels and colours.
 
-![The Settings panel with the five themes and all colours](docs/images/settings.jpg)
+- **Comic:** bold outlines, halftone dots and a sunburst.
+- **Treetops:** a village of huts in giant trees.
+- **Cyberpunk:** dark towers with neon edges.
+- **Office:** white, clean and full of glass.
 
-![The same city in the dark Midnight theme, with the Branches tab open](docs/images/midnight.jpg)
+Next to them you choose the colours: Original, Sunset, Berry, Ocean, Mint, Grape or Cherry. Every theme uses them in its own way. Berry gives Comic a pink sky, Treetops pink leaves, Cyberpunk pink neon and Office a few pink accents.
+
+Press **Customize** (or the C key) to mix your own:
+
+- **Themes:** save your look under a name, copy it as text for a friend, or add one that a friend copied for you. **Surprise me** mixes a new look, and **Undo** brings the last one back.
+- **City:** any buildings with any colours, platform size, building height, outlines and background effects.
+- **People:** who lives in the city, how many, how big, and which trains they take. With **Code variables** they are named after variables and functions in your files, and a click on one opens its file. That option needs the full git client, because the skill's page holds no file contents.
+- **Colours** and **Panels:** every colour, and the style of the panels and buttons.
+
+![The Customize panel with all themes, next to a treetop village](docs/images/settings.jpg)
+
+![The Cyberpunk theme: dark towers with neon edges, and people on trains](docs/images/cyberpunk.jpg)
+
+![The Office theme: white buildings with glass bands](docs/images/office.jpg)
 
 ### Ask Claude
 
