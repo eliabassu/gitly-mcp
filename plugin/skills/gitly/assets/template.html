@@ -617,7 +617,7 @@ const links = {
       if (m.method === 'ui/notifications/tool-result') { const s = m.params?.structuredContent; if (s?.repo) openRepo(s.repo); else if (s?.target) openRepo(s.target); }
       else if (m.id !== undefined && m.method) post({ id: m.id, result: {} });
     });
-    const init = await ask('ui/initialize', { appInfo: { name: 'gitly', version: '1.0.0' }, appCapabilities: { availableDisplayModes: ['inline', 'fullscreen'] }, protocolVersion: '2026-01-26' });
+    const init = await ask('ui/initialize', { appInfo: { name: 'gitly', version: '1.1.0' }, appCapabilities: { availableDisplayModes: ['inline', 'fullscreen'] }, protocolVersion: '2026-01-26' });
     post({ method: 'ui/notifications/initialized' }); post({ method: 'ui/notifications/size-changed', params: { height: 720 } });
     if (init.hostContext?.availableDisplayModes?.includes('fullscreen')) { $('full').hidden = false; let big = false; $('full').onclick = async () => { const r = await ask('ui/request-display-mode', { mode: big ? 'inline' : 'fullscreen' }); big = r.mode === 'fullscreen'; $('full').textContent = big ? 'Smaller' : 'Full screen'; }; }
     return async (kind, op, args) => parse(await ask('tools/call', { name: 'gitly_' + kind, arguments: { op, args } }));
