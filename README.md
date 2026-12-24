@@ -2,7 +2,9 @@
 
 **A skill and MCP server for Claude that turns any git repo into a 3D city.** It is not an app or a website: you add it to Claude, then type `/gitly` and a repo link in your chat.
 
-![Trailer: /gitly and a repo link turn into a 3D city, then reviewing, committing and pushing a change, and the themes](docs/images/trailer.gif)
+<!-- Trailer: drop the video on the empty line below -->
+
+
 
 Gitly comes in two parts. Most people only need the first one.
 
@@ -15,7 +17,7 @@ Gitly comes in two parts. Most people only need the first one.
 
 ![A project shown as a city: folders are districts, files are buildings, and commits run along a rail with a colour for each branch](docs/images/city.jpg)
 
-*The trailer and the screenshots show a made-up example project called trail-planner.*
+*The trailer and the screenshots show a made-up example project called trail-planner. The screenshots are from the full git client.*
 
 - **[Install it](#install-it)**
 - [Use it](#use-it)
@@ -181,15 +183,25 @@ The city updates within seconds when something changes in the repo.
 
 ### See and commit your changes
 
-Stage files, write a message and commit. Click a file to see what changed, and its building lights up in the city.
+Stage files, write a message and commit. Click a file to see what changed: the camera flies to its building. Only one menu is open at a time, so you can always see the city. Close it with × to get back to the list.
 
-![The Changes tab with three changed files, next to the changed lines of routes.ts](docs/images/changes.jpg)
+![The changed lines of Path.ts in green and red, next to its folder in the city](docs/images/changes.jpg)
 
 ### Look through the history
 
-Search commits, follow the branch graph and open a commit to see its files. From there you can revert it, cherry-pick it, tag it, check it out or start a branch.
+Search commits and follow the branch graph.
 
-![The History tab with the branch graph, and one commit open with its two changed files](docs/images/history.jpg)
+![The History tab with the branch graph, where two branches leave the main line and one is merged again](docs/images/history.jpg)
+
+Open a commit to see its files. The buildings it changed keep their colours while the rest of the city fades. From there you can revert it, cherry-pick it, tag it, check it out or start a branch.
+
+![One commit open with its five changed files and the buttons to branch, tag, check out, revert and cherry-pick](docs/images/commit.jpg)
+
+### Watch it grow
+
+Press **Play** and the city builds itself commit by commit, like a short film. The menus step aside, and the button next to the date sets the speed.
+
+![The replay at commit 9 of 34, with the commit's message at the top and only the first folders built](docs/images/replay.jpg)
 
 ### Everything else
 
@@ -217,7 +229,7 @@ Press **Customize** (or the C key) to mix your own:
 - **People:** who lives in the city, how many, how big, and which trains they take. With **Code variables** they are named after variables and functions in your files, and a click on one opens its file. That option needs the full git client, because the skill's page holds no file contents.
 - **Colours** and **Panels:** every colour, and the style of the panels and buttons.
 
-![The Customize panel with all themes, next to a treetop village](docs/images/settings.jpg)
+![The Customize panel with its illustrated themes, next to the Treetops city](docs/images/settings.jpg)
 
 ![The Cyberpunk theme: dark towers with neon edges, and people on trains](docs/images/cyberpunk.jpg)
 
