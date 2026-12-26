@@ -10,7 +10,10 @@ Gitly comes in two parts. Most people only need the first one.
 
 | | Skill | MCP server |
 | --- | --- | --- |
-| **What it does** | Shows a repo as a 3D city you can fly through, click and share | Adds a full git client: review changes, commit, push and see live updates |
+| **What it does** | Builds the city, and nothing else. You can fly through it, click it and share it | The city plus a full git client |
+| **When the repo changes** | **Nothing happens by itself.** The city is a snapshot: ask Claude to update it | **The city updates by itself,** within seconds |
+| **Commit, push, pull, branches** | No, it never changes your repo | Yes, with buttons or by asking Claude |
+| **Editing files** | No | Not in Gitly itself. Edit in your editor or let Claude Code do it, and the city shows the change live |
 | **Where it works** | Claude chat, Cowork and Claude Code | Claude desktop app, Claude Code and your browser |
 | **What you need** | A Claude account | Git on your computer |
 | **Get it** | **[Install the skill](#install-it)** | [Install the git client](#install-the-git-client) |
@@ -108,7 +111,8 @@ A *repo* is a project folder with its history, often on GitHub. Tell Claude whic
 
 **Good to know**
 
-- **It is a snapshot.** If the repo changes, ask Claude to update the city.
+- **It does not update by itself.** The city shows the repo as it was when Claude made it. After changes, write "Update the Gitly city" in the same chat. If you added a ZIP, add a new one. For a city that updates by itself, install the [MCP server](#the-full-git-client-mcp).
+- **It only shows the repo.** To commit, push or pull from the city, you also need the MCP server.
 - **Private until you share it.** The page holds file names and sizes, commit messages, author names and dates. It holds no file contents and no email addresses.
 - **Private repos:** use Claude Code on your computer, where Git is already signed in, or add a ZIP to the chat.
 - **A ZIP downloaded from GitHub has no history,** so the city then shows only the files.
@@ -116,7 +120,7 @@ A *repo* is a project folder with its history, often on GitHub. Tell Claude whic
 
 ## The full git client (MCP)
 
-**You can stop reading here.** Everything below is optional and for people who work with Git. If you also want to commit, branch, push and see live changes, install the Gitly MCP server. It runs on your own computer and works in the Claude desktop app, in Claude Code and in your browser.
+**You can stop reading here.** Everything below is optional and for people who work with Git. The skill only builds a snapshot of the city. If you want the city to update by itself, and to commit, branch, push and pull from it, install the Gitly MCP server. It runs on your own computer and works in the Claude desktop app, in Claude Code and in your browser.
 
 ### What you need
 
@@ -177,7 +181,7 @@ Your browser opens with the city. Gitly runs until you close the terminal window
 
 **Moving around:** drag to turn, scroll to zoom, shift-drag to move. Space plays the history, the arrow keys step through commits, P hides the panel and Escape resets the view.
 
-The city updates within seconds when something changes in the repo.
+**The city updates by itself.** When you or Claude edit, add or delete a file, commit or switch branches in the open repo, you see it within seconds. Commits that other people push show up after a **Fetch**. Repos you opened by link fetch by themselves every minute. For repos on your computer, turn that on in Settings, Updates.
 
 ## What you can do
 
